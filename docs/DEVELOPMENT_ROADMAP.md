@@ -23,9 +23,11 @@
 - [x] Add optional landmark visibility/presence checks
 - [x] Add coordinate-space metadata
 - [ ] Execute the unit test suite in the target environment
+- [x] Add MediaPipe 33-landmark name adapter and connect world landmarks to squat joint-angle features in Streamlit
+- [ ] Execute adapter/feature unit tests in the target environment
 - [ ] Compare image and world-coordinate feature behavior on recorded samples
 
-**Exit criteria:** deterministic angle utilities with passing tests and documented behavior across supported coordinate spaces. Code and tests are committed; execution and camera-data validation remain pending.
+**Exit criteria:** deterministic angle utilities with passing tests and documented behavior across supported coordinate spaces. Code and tests are committed; execution and camera-data validation remain pending. MediaPipe-to-world-landmark feature wiring is implemented but has not yet been run locally.
 
 ## Milestone 3 — First exercise definition
 - [ ] Select one exercise with suitable data and clear camera view
