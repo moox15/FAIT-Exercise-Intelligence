@@ -6,6 +6,7 @@ Unmapped landmarks are reported and never synthesized.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+import math
 from typing import Any
 
 MEDIAPIPE_POSE_33_INDEX_TO_NAME = {
@@ -63,6 +64,8 @@ def map_indexed_landmarks(
         except (KeyError, AttributeError, TypeError, ValueError):
             missing.append(target_name)
             continue
+        if not all(math.isfinite(value) for value in coords.values()):
+            raise ValueError(f"landmark {target_name} contains a non-finite coordinate")
         record: dict[str, Any] = {
             "id": source_index, "source_index": source_index,
             "name": target_name.strip(), **coords,
@@ -72,11 +75,12 @@ def map_indexed_landmarks(
             value = item.get(confidence_key) if isinstance(item, Mapping) else getattr(item, confidence_key, None)
             if value is not None:
                 try:
-                    record[confidence_key] = float(value)
-                except (TypeError, ValueError):
-                    missing.append(target_name)
-                    record = {}
-                    break
+                    confidence = float(value)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"landmark {target_name}.{confidence_key} must be numeric") from exc
+                if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+                    raise ValueError(f"landmark {target_name}.{confidence_key} must be finite and in [0, 1]")
+                record[confidence_key] = confidence
         if record:
             mapped.append(record)
 
