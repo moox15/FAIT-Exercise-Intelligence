@@ -54,7 +54,8 @@
 ## Milestone 5 — Movement-quality baseline
 - [x] Define evidence-first indicator eligibility gate; automated feedback remains disabled
 - [x] Document squat reference data collection and independent review protocol
-- [x] Add a neutral per-repetition review template (no correctness labels)
+- [x] Add a neutral two-reviewer per-repetition review template (no correctness labels)
+- [x] Add annotation review QC audit for reviewer independence, disagreement, uncertainty, and adjudication completeness
 - [ ] Pilot the recording and annotation workflow with consented participants
 - [ ] Measure reviewer agreement and adjudicate disagreements
 - [ ] Establish participant-independent splits and evaluate coverage
