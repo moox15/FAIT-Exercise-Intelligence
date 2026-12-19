@@ -26,6 +26,14 @@ python scripts/annotate_reps.py --video data/videos/squat_001.mp4 --output data/
 
 Use SPACE to mark a completed repetition, Z to undo, J/L to move one frame, A/D to move ten frames, and Q to save and quit. See [the annotation guide](docs/MANUAL_REP_ANNOTATION.md) for the protocol and limitations.
 
+## Audit dataset quality and coverage
+
+```bash
+python scripts/audit_dataset.py --manifest data/annotations/dataset_manifest.csv --minimum-test-participants 3 --output outputs/dataset_audit.json
+```
+
+The audit checks manifest completeness, capture-condition coverage, FPS values, duplicate sessions, and participant split leakage. It does not inspect video quality or certify statistical adequacy. See [the dataset audit guide](docs/DATASET_QUALITY_AUDIT.md).
+
 ## Check independent annotation agreement
 
 Before treating manual labels as ground truth, compare two independent reviewers:
