@@ -12,7 +12,7 @@ from src.kinematics.biomechanical_features import (
     SquatRepFeatureAccumulator,
     extract_squat_biomechanical_features,
 )
-from src.kinematics.squat_state_machine import SquatRepCounter
+from src.kinematics.squat_state_machine import SquatRepCounter\nfrom src.ingestion.temporal_quality import audit_pose_stream, make_temporal_quality_record
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
@@ -56,7 +56,7 @@ def analyze_video(video_bytes, suffix, progress):
         if not writer.isOpened():
             cap.release()
             raise RuntimeError("تعذّر إنشاء الفيديو الناتج.")
-        records, detected, frame_index = [], 0, 0
+        records, quality_records, detected, frame_index = [], [], 0, 0
         rep_counter = SquatRepCounter()
         rep_accumulator = SquatRepFeatureAccumulator()
         rep_summaries = []
@@ -86,7 +86,7 @@ def analyze_video(video_bytes, suffix, progress):
                         world_pose = result.pose_world_landmarks[0] if result.pose_world_landmarks else None
                         named_world = (mediapipe_landmarks_to_named(
                             world_pose, coordinate_space="mediapipe_world") if world_pose else {})
-                        kinematics = extract_squat_kinematics(named_world)
+                        quality_records.append(make_temporal_quality_record(\n                            frame_index - 1, timestamp_ms, named_world,\n                            pose_available=bool(named_world)))\n                        kinematics = extract_squat_kinematics(named_world)
                         knees = kinematics["angles"]
                         bilateral_valid = knees["left_knee"]["valid"] and knees["right_knee"]["valid"]
                         bilateral_mean = ((knees["left_knee"]["value_degrees"] +
@@ -206,7 +206,7 @@ if analyze and uploaded is not None:
     else:
         progress = st.progress(0, text="جاري تحليل الفيديو...")
         try:
-            video_data, jsonl_data, frames, detected, rep_summaries = analyze_video(
+            video_data, jsonl_data, frames, detected, rep_summaries, quality_report = analyze_video(
                 uploaded.getvalue(), Path(uploaded.name).suffix.lower() or ".mp4", progress.progress)
             progress.progress(1.0, text="اكتمل التحليل")
             valid_kinematics = []
@@ -221,7 +221,7 @@ if analyze and uploaded is not None:
             st.session_state["analysis"] = {"video":video_data,"jsonl":jsonl_data,
                 "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
                 "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state,
-                "rep_summaries":rep_summaries}
+                "rep_summaries":rep_summaries,"quality_report":quality_report}
         except Exception as exc: st.exception(exc)
 
 result = st.session_state.get("analysis")
