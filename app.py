@@ -5,6 +5,7 @@ from pathlib import Path
 import cv2
 import mediapipe as mp
 import streamlit as st
+from PIL import Image, ImageDraw, ImageFont
 
 from src.pose.landmark_adapter import mediapipe_landmarks_to_named
 from src.kinematics.exercise_features import extract_squat_kinematics
@@ -41,6 +42,32 @@ def draw_pose(frame, landmarks):
         a, b = int(edge.start), int(edge.end)
         if a in points and b in points:
             cv2.line(frame, points[a], points[b], (255, 190, 85), max(2, w // 640), cv2.LINE_AA)
+
+def draw_arabic_text(frame, text, position, *, font_size=24, fill=(245, 248, 255)):
+    """Draw Arabic UI text on OpenCV frames using Pillow and an available Arabic font."""
+    candidates = [
+        ROOT / "assets" / "fonts" / "NotoSansArabic-Regular.ttf",
+        Path("C:/Windows/Fonts/arial.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"),
+    ]
+    font = ImageFont.load_default()
+    for candidate in candidates:
+        if candidate.is_file():
+            try:
+                font = ImageFont.truetype(str(candidate), font_size)
+                break
+            except OSError:
+                continue
+    image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+    draw = ImageDraw.Draw(image)
+    x, y = position
+    try:
+        draw.text((x, y), text, font=font, fill=fill, anchor="ra", direction="rtl")
+    except (TypeError, ValueError):
+        draw.text((x, y), text, font=font, fill=fill, anchor="ra")
+    return cv2.cvtColor(__import__("numpy").array(image), cv2.COLOR_RGB2BGR)
+
 
 def analyze_video(video_bytes, suffix, progress, declared_camera_view):
     with tempfile.TemporaryDirectory(prefix="fait_ui_") as temp:
@@ -129,7 +156,7 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                             "landmarks":[landmark_record(i, lm) for i, lm in enumerate(pose)],
                             "kinematics":kinematics,"biomechanical_features":biomechanical,
                             "rep_tracking":rep_state})
-                        label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
+                        label, color = "تم رصد الجسم بنجاح · ٣٣ نقطة", (70, 220, 150)
                     else:
                         camera_frames.append({})
                         quality_records.append(make_temporal_quality_record(
@@ -149,9 +176,9 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                             "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
                             "pose_detected":False,"biomechanical_features":biomechanical,
                             "rep_tracking":rep_state})
-                        label, color = "NO POSE DETECTED", (80, 170, 240)
+                        label, color = "لم يتم رصد الجسم في هذه اللقطة", (80, 170, 240)
                     cv2.rectangle(frame, (0,0), (width,46), (20,27,43), -1)
-                    cv2.putText(frame, label, (16,30), cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2, cv2.LINE_AA)
+                    frame = draw_arabic_text(frame, label, (width - 16, 8), font_size=22, fill=color)
                     writer.write(frame)
                     if total > 0 and frame_index % 3 == 0: progress(min(frame_index / total, 1.0))
         finally:
@@ -205,17 +232,20 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                     if not ok:
                         break
                     state = records[metric_index].get("rep_tracking", {}) if metric_index < len(records) else {}
-                    phase_text = str(state.get("phase", "unknown")).upper()
-                    count_text = f"REPS: {state.get('rep_count', 0)} | PHASE: {phase_text}"
+                    phase_labels = {
+                        "waiting_for_top": "في انتظار وضع البداية",
+                        "setup": "وضع البداية",
+                        "descent": "النزول",
+                        "bottom_transition": "أدنى نقطة",
+                        "ascent": "الصعود",
+                        "return_to_top": "العودة لوضع البداية",
+                    }
+                    phase_text = phase_labels.get(state.get("phase"), "غير معروف")
+                    count_text = f"العدات: {state.get('rep_count', 0)}  |  المرحلة: {phase_text}"
                     cv2.rectangle(metric_frame, (0,46), (width,86), (20,27,43), -1)
-                    cv2.putText(metric_frame, count_text, (16,73),
-                                cv2.FONT_HERSHEY_SIMPLEX, .62,
-                                (90,235,190), 2, cv2.LINE_AA)
+                    metric_frame = draw_arabic_text(metric_frame, count_text, (width - 16, 48), font_size=22, fill=(90,235,190))
                     if state.get("event") == "rep_completed":
-                        cv2.putText(metric_frame, "REP COMPLETED",
-                                    (max(16,width-250), 73),
-                                    cv2.FONT_HERSHEY_SIMPLEX, .58,
-                                    (90,235,190), 2, cv2.LINE_AA)
+                        metric_frame = draw_arabic_text(metric_frame, "اكتملت عدة", (width - 16, 84), font_size=20, fill=(90,235,190))
                     metric_writer.write(metric_frame)
                     metric_index += 1
             metric_cap.release()
@@ -225,11 +255,15 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
                 frame_index, detected, rep_summaries, quality_report)
-st.set_page_config(page_title="FAIT | Exercise Intelligence", page_icon="🏃", layout="wide")
+st.set_page_config(page_title="FAIT | مساعد التدريب الذكي", page_icon="🏃", layout="wide")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
-html,body,[class*="css"]{font-family:'Cairo',sans-serif}
+html,body,[class*="css"]{font-family:'Cairo',sans-serif;direction:rtl;text-align:right}
+.stApp,[data-testid="stAppViewContainer"]{direction:rtl}
+[data-testid="stFileUploader"],.stSelectbox,.stTextInput{direction:rtl}
+[data-testid="stMetric"]{direction:rtl;text-align:right}
+code,pre{direction:ltr;text-align:left}
 .stApp{background:radial-gradient(circle at 85% 0%,#1b3151 0,#0b1220 38%,#080d18 100%);color:#edf3ff}
 .block-container{max-width:1180px;padding-top:2rem}
 .hero{padding:28px 32px;border:1px solid #263c5b;border-radius:22px;background:linear-gradient(120deg,rgba(24,47,77,.96),rgba(13,23,40,.96));margin-bottom:22px}
@@ -247,7 +281,7 @@ div.stButton>button{background:linear-gradient(90deg,#19a978,#28c99a);color:#061
 
 st.markdown("""
 <div class="hero" dir="rtl">
-<div class="eyebrow">FAIT • MOVEMENT INTELLIGENCE</div>
+<div class="eyebrow">FAIT • مساعد التدريب الذكي</div>
 <h1>خلّي حركتك أوضح 💪</h1>
 <p>ارفع فيديو التمرين وشوف MediaPipe وهو بيحدد وضع الجسم و33 نقطة حركة — دي أول خطوة لبناء مدرب ذكي.</p>
 </div>""", unsafe_allow_html=True)
@@ -265,7 +299,7 @@ with left:
         format_func=lambda item: f'{item["display_name_ar"]} · {item["display_name_en"]}'
     )
     if not selected["supported_for_form_assessment"]:
-        st.info("تعريف التمرين مبدئي وغير معتمد لتقييم صحة الأداء حتى الآن. هنستخدمه حالياً لاختيار سياق الجلسة وعرض الـPose فقط.")
+        st.info("تعريف التمرين مبدئي وغير معتمد لتقييم صحة الأداء حتى الآن. هنستخدمه لاختيار سياق الجلسة وعرض نقاط الجسم فقط.")
     camera_view_label = st.selectbox(
         "زاوية الكاميرا",
         ["side", "front", "oblique", "unknown"],
@@ -275,15 +309,15 @@ with left:
         }[value],
         help="اختار الزاوية الفعلية للتصوير. النظام لا يتعرف على اتجاه الكاميرا تلقائيًا.",
     )
-    st.caption("نسخة Squat الحالية تقبل التصريح بالزاوية الجانبية فقط كشرط تجريبي، ولم يتم اعتمادها علميًا بعد.")
-    uploaded = st.file_uploader("اختار فيديو من جهازك", type=["mp4","mov","avi","m4v"])
+    st.caption("نسخة السكوات الحالية تشترط اختيار زاوية التصوير الجانبية، وهذا شرط تجريبي لم يُعتمد علميًا بعد.")
+    uploaded = st.file_uploader("اختر فيديو التمرين من جهازك", type=["mp4","mov","avi","m4v"])
     st.caption("يفضّل تصوير الجسم بالكامل، بإضاءة جيدة، والكاميرا ثابتة.")
     analyze = st.button("ابدأ تحليل الحركة", use_container_width=True, disabled=uploaded is None)
-    st.markdown('<p class="note">النسخة الحالية بتعرض نقاط الجسم فقط، ولا تصنّف صحة أداء التمرين بعد.</p></div>', unsafe_allow_html=True)
+    st.markdown('<p class="note">النسخة الحالية تعرض نقاط الجسم والقياسات التجريبية فقط، ولا تحكم على صحة الأداء.</p></div>', unsafe_allow_html=True)
 with right:
     st.markdown('<div class="panel" dir="rtl">', unsafe_allow_html=True)
     st.subheader("🧠 مراحل التحليل")
-    st.markdown("1. **Video Input** — قراءة الفيديو وتجهيز الفريمات.\n2. **Pose Estimation** — استخراج 33 نقطة من الجسم.\n3. **Landmark Validation** — حفظ النقاط المكتشفة.\n4. **Export** — فيديو عليه Skeleton وملف JSONL.")
+    st.markdown("1. **إدخال الفيديو** — قراءة الفيديو وتجهيز الإطارات.\n2. **تقدير وضع الجسم** — استخراج ٣٣ نقطة من الجسم.\n3. **فحص النقاط** — التأكد من صلاحية النقاط وثقتها.\n4. **حفظ النتائج** — فيديو موضح عليه الهيكل الحركي وملف البيانات.")
     st.markdown("</div>", unsafe_allow_html=True)
 
 if analyze and uploaded is not None:
@@ -333,7 +367,7 @@ if result:
         st.write("الأسباب المرصودة:", "، ".join(quality_issues))
     camera_quality = quality_report.get("camera_view_quality", {})
     if camera_quality:
-        st.markdown("#### 📷 فحص زاوية الكاميرا وتأطير الجسم")
+        st.markdown("#### 📷 فحص زاوية التصوير وظهور الجسم داخل الإطار")
         st.write(
             "الزاوية المعلنة:", camera_quality.get("declared_view"),
             "· تغطية النقاط داخل الإطار:",
@@ -445,7 +479,7 @@ if result:
     d3.download_button("⬇️ تقرير جودة البيانات",quality_json,
         file_name=f'{result["name"]}_temporal_quality.json',mime="application/json",use_container_width=True)
     valid_kinematics = result.get("valid_kinematics", [])
-    st.markdown("### 📐 زوايا المفاصل (3D World Landmarks)")
+    st.markdown("### 📐 زوايا المفاصل ثلاثية الأبعاد")
     if quality_usable and valid_kinematics:
         latest = valid_kinematics[-1]["angles"]
         angle_cols = st.columns(4)
@@ -455,7 +489,7 @@ if result:
             angle = latest[key]
             value = angle["value_degrees"]
             col.metric(label, f"{value:.1f}°" if angle["valid"] and value is not None else "غير متاح")
-        st.caption(f"عدد الفريمات التي احتوت على الزوايا الأربع الصالحة: {len(valid_kinematics)}. المعروض آخر Frame صالح.")
+        st.caption(f"عدد الإطارات التي احتوت على الزوايا الأربع الصالحة: {len(valid_kinematics)}. المعروض آخر Frame صالح.")
     elif quality_usable:
         st.info("لم تتوفر World Landmarks بجودة كافية لحساب الزوايا. لن نخمن القيم.")
     else:
@@ -465,4 +499,4 @@ if result:
     st.caption("نسبة الاكتشاف تقيس ظهور الـPose في الفريمات فقط، وليست درجة جودة أداء التمرين أو تقييماً طبياً.")
 
 st.markdown("---")
-st.markdown('<p style="text-align:center;color:#71849e;font-size:12px">FAIT Exercise Intelligence • Research Prototype • Not a medical assessment</p>',unsafe_allow_html=True)
+st.markdown('<p style="text-align:center;color:#71849e;font-size:12px">FAIT • نموذج بحثي تجريبي • ليس أداة للتقييم الطبي</p>',unsafe_allow_html=True)
