@@ -1,6 +1,6 @@
 """FAIT Exercise Intelligence — lightweight Arabic web UI."""
 from __future__ import annotations
-import json, tempfile, time
+import json, tempfile
 from pathlib import Path
 import cv2
 import mediapipe as mp
@@ -133,7 +133,7 @@ def analyze_video(video_bytes, suffix, progress):
         finally:
             cap.release()
             writer.release()
-        return output.read_bytes(), "\n".join(json.dumps(r, separators=(",",":")) for r in records), frame_index, detected
+        return (output.read_bytes(),\n                "\\n".join(json.dumps(r, separators=(",",":")) for r in records),\n                frame_index, detected, rep_summaries)
 
 st.set_page_config(page_title="FAIT | Exercise Intelligence", page_icon="🏃", layout="wide")
 st.markdown("""
