@@ -281,6 +281,7 @@ def quality_issue_ar(issue):
         "required_landmarks_near_or_outside_frame_boundary": "بعض نقاط الجسم قريبة من حافة الصورة أو خارجها.",
         "image_landmark_visibility_below_minimum": "وضوح بعض نقاط الجسم أقل من الحد المطلوب.",
         "in_frame_landmark_coverage_below_minimum": "ظهور نقاط الجسم داخل الإطار أقل من النسبة المطلوبة.",
+        "landmark_visibility_missing": "بيانات ظهور بعض النقاط المطلوبة مفقودة.",
     }
     return labels.get(issue, "ملاحظة جودة تحتاج إلى مراجعة.")
 
@@ -393,17 +394,22 @@ if result:
     b.markdown(f'<div class="metric"><small>إطارات ظهر فيها الجسم</small><strong>{result["detected"]:,}</strong></div>', unsafe_allow_html=True)
     c.markdown(f'<div class="metric"><small>نسبة اكتشاف وضع الجسم</small><strong>{ratio:.1f}%</strong></div>', unsafe_allow_html=True)
     quality_report = result.get("quality_report", {})
-    quality_status = quality_report.get("status", "insufficient_data")
+    session_validation = quality_report.get("session_validation", {})
+    quality_status = session_validation.get("status", "insufficient_data")
     st.markdown("### 🧪 فحص جودة بيانات الحركة")
     quality_labels = {
-        "stream_usable_for_measurements": "البيانات اجتازت فحوصات الجودة الأولية",
-        "review_required": "البيانات تحتاج مراجعة قبل عرض القياسات",
+        "data_quality_usable_for_measurements": "اجتازت الجلسة فحوصات جودة البيانات الأولية",
+        "review_required": "الجلسة تحتاج إلى مراجعة قبل عرض القياسات",
         "insufficient_data": "البيانات غير كافية للتحليل",
     }
     st.info(quality_labels.get(quality_status, "حالة جودة البيانات غير معروفة"))
-    quality_issues = quality_report.get("issues", [])
+    quality_issues = session_validation.get("issues", [])
     if quality_issues:
-        st.write("ملاحظات جودة البيانات:", " ".join(quality_issue_ar(issue) for issue in quality_issues))
+        issue_messages = [
+            quality_issue_ar(item["code"])
+            for item in quality_issues
+        ]
+        st.write("ملاحظات جودة البيانات:", " ".join(dict.fromkeys(issue_messages)))
     camera_quality = quality_report.get("camera_view_quality", {})
     if camera_quality:
         st.markdown("#### 📷 فحص زاوية التصوير وظهور الجسم داخل الإطار")
@@ -412,8 +418,6 @@ if result:
             "· تغطية النقاط داخل الإطار:",
             f"{camera_quality.get('in_frame_landmark_coverage', 0) * 100:.1f}%",
         )
-        if camera_quality.get("issues"):
-            st.warning("ملاحظات التصوير: " + " ".join(quality_issue_ar(issue) for issue in camera_quality["issues"]))
         st.caption("اتجاه الكاميرا يحدده المستخدم ولا يكتشفه النظام تلقائيًا. وفحص الإطار لا يثبت معايرة الكاميرا أو صلاحية القياسات من الناحية الحركية.")
     confidence_quality = quality_report.get("confidence_quality", {})
     visibility_quality = confidence_quality.get("visibility", {})
@@ -436,7 +440,7 @@ if result:
         )
     st.caption("هذا فحص لجودة البيانات فقط، وليس اعتمادًا علميًا أو حكمًا على صحة الأداء.")
 
-    quality_usable = quality_status == "stream_usable_for_measurements"
+    quality_usable = session_validation.get("measurements_display_allowed", False)
     trainee_feedback = build_session_feedback(
         result.get("jsonl", ""), result.get("rep_summaries", [])
     )
