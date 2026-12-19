@@ -86,3 +86,10 @@
 
 ## Milestone 8 — Expand exercise coverage
 Add new exercise families only when their definitions, required views, data sources, labels, tests, and acceptance criteria are ready.
+
+### Reference dataset management (v0.1)
+- [x] Add a linked-session manifest for predictions, independent reviewer labels, review summary/QC, and adjudicated labels
+- [x] Validate linked files, session identity, review workflow, governance metadata, and participant-independent splits
+- [x] Require a separate human data-owner approval reference; automated tools never approve ground truth
+- [ ] Pilot the complete collection-to-evaluation workflow on consented, non-identifying reference sessions
+- [ ] Run the full test suite and inspect generated reports in the target environment
