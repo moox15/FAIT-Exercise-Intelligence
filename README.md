@@ -116,3 +116,12 @@ The report includes a frame-level confusion matrix, per-phase precision/recall/F
 ## Squat state machine v0.2
 
 The squat state machine now emits explicit `setup`, `descent`, `bottom_transition`, `ascent`, and `return_to_top` phases. `waiting_for_top` remains an initialization/recovery state and is not scored. Use the reviewed v2 phase map at `data/annotations/phase_map_v2.json` when evaluating JSONL generated with state-machine v0.2 or later. See [the state-machine notes](docs/SQUAT_PHASES_AND_REP_TRACKING.md).
+
+
+## Squat biomechanical feature measurements
+
+The v0.1 measurement module exposes joint-angle time series, bilateral absolute
+angle differences, finite-difference angular velocity, and explicitly
+delimited repetition summaries (duration, observed phase durations, and
+observed range of motion). It does not assess form or provide coaching feedback.
+See [the feature-engine protocol](docs/BIOMECHANICAL_FEATURES.md).
