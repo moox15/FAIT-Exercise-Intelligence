@@ -398,6 +398,7 @@ else:
                 st.markdown("- تأكد إن الركبتين والقدمين ظاهرين.")
                 return
             snapshot = processor.snapshot()
+            st.session_state["fait_live_latest_snapshot"] = snapshot
             phase = snapshot.get("phase", "waiting_for_top")
             cues = {
                 "waiting_for_top": ("ابدأ من الوقوف", "قف مستقيمًا واثبت لحظة حتى يلتقط النظام وضع البداية."),
@@ -451,6 +452,77 @@ else:
             st.caption(f"جودة التتبع: {snapshot['detected_frames']} إطار واضح من {snapshot['processed_frames']} إطار تم تحليله.")
             st.caption("الإرشادات الحالية لمراحل الحركة وجودة الرصد فقط. لا يصدر النظام حكمًا بصحة الأداء أو خطئه قبل اعتماد مؤشرات التقييم.")
         render_live_metrics()
+        st.caption("بعد الضغط على Stop من مشغل الكاميرا، اضغط هنا لإنهاء الجلسة وتجهيز تقريرك.")
+        if st.button("إنهاء الجلسة وحفظ النتيجة", key="fait_finalize_live", use_container_width=True):
+            final_snapshot = st.session_state.get("fait_live_latest_snapshot")
+            processor = live_ctx.video_processor
+            if processor is not None:
+                final_snapshot = processor.finalize_session()
+            if final_snapshot:
+                st.session_state["fait_live_report"] = final_snapshot
+                st.success("تم تجهيز ملخص الجلسة. تقدر تراجعه وتحمله من هنا.")
+            else:
+                st.warning("لم يتم التقاط بيانات جلسة بعد. شغّل الكاميرا وابدأ الحركة أولًا.")
+st.markdown("---")
+
+if st.session_state.get("fait_live_report"):
+    live_report = st.session_state["fait_live_report"]
+    st.markdown("## 📋 تقرير التمرين اللايف")
+    st.caption("ملخص الجلسة الأخيرة المحفوظة داخل هذه المحادثة/جلسة التطبيق. القياسات تجريبية ولا تمثل تقييمًا لصحة الأداء.")
+    rep_total = int(live_report.get("rep_count", 0))
+    detected = int(live_report.get("detected_frames", 0))
+    processed = int(live_report.get("processed_frames", 0))
+    coverage = (100.0 * detected / processed) if processed else 0.0
+    report_cols = st.columns(4)
+    report_cols[0].metric("العدات المسجلة", rep_total)
+    report_cols[1].metric("مدة الجلسة", f'{live_report.get("session_duration_seconds", 0.0):.1f} ثانية')
+    mean_angle = live_report.get("angle_mean_degrees")
+    report_cols[2].metric("متوسط زاوية الركبة", f"{mean_angle:.1f}°" if mean_angle is not None else "—")
+    report_cols[3].metric("نسبة رصد الجسم", f"{coverage:.1f}%")
+    low_angle, high_angle = st.columns(2)
+    low = live_report.get("angle_min_degrees")
+    high = live_report.get("angle_max_degrees")
+    low_angle.metric("أقل زاوية ركبة مرصودة", f"{low:.1f}°" if low is not None else "—")
+    high_angle.metric("أكبر زاوية ركبة مرصودة", f"{high:.1f}°" if high is not None else "—")
+    live_events = live_report.get("event_log", [])
+    rep_events = [event for event in live_events if event.get("event") == "rep_completed"]
+    st.markdown("### توقيت العدّات")
+    if rep_events:
+        st.dataframe([{
+            "العدة": event.get("rep_count"),
+            "التوقيت من بداية الجلسة (ثانية)": event.get("elapsed_seconds"),
+            "زاوية الركبة عند العدّ": (
+                f'{event["knee_angle_degrees"]:.1f}°'
+                if event.get("knee_angle_degrees") is not None else "—"
+            ),
+        } for event in rep_events], use_container_width=True, hide_index=True)
+    else:
+        st.info("لم تُسجّل أي عدة مكتملة في هذه الجلسة.")
+    with st.expander("عرض سجل مراحل الحركة والأحداث"):
+        if live_events:
+            st.dataframe([{
+                "الحدث": event.get("event"),
+                "التوقيت (ثانية)": event.get("elapsed_seconds"),
+                "المرحلة": event.get("phase"),
+                "العداد": event.get("rep_count"),
+                "زاوية الركبة": (
+                    f'{event["knee_angle_degrees"]:.1f}°'
+                    if event.get("knee_angle_degrees") is not None else "—"
+                ),
+            } for event in live_events], use_container_width=True, hide_index=True)
+        else:
+            st.write("لا توجد أحداث مسجلة.")
+    report_json = json.dumps(live_report, ensure_ascii=False, indent=2)
+    st.download_button(
+        "⬇️ تحميل تقرير الجلسة (JSON)", report_json,
+        file_name="fait_live_session_report.json",
+        mime="application/json", use_container_width=True,
+    )
+    st.caption("متوسط الزاوية هو متوسط العينات الصالحة للجانب الذي اختاره المتتبع، وليس زاوية مثالية أو درجة تقييم.")
+    if st.button("إخفاء التقرير", key="fait_hide_live_report"):
+        del st.session_state["fait_live_report"]
+        st.rerun()
+
 st.markdown("---")
 
 left, right = st.columns([1.05,1.45], gap="large")
