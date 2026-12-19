@@ -149,3 +149,13 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Translate exercise choices, camera choices, metrics, warnings, and download actions
 - [x] Render Arabic status, rep-count, and movement-phase labels on annotated video using Pillow and Arabic-capable fonts
 - [ ] Visually verify Arabic shaping and layout on the target Windows laptop and a Linux deployment
+
+
+### Unified session validation pipeline (v0.1)
+- [x] Combine temporal and camera/framing audit results into one conservative decision
+- [x] Preserve issue provenance by component and fail closed on unknown statuses
+- [x] Gate experimental measurement displays on both component audits
+- [x] Keep form assessment disabled and preserve the independent safety boundary
+- [x] Display combined status and issue explanations in Arabic
+- [ ] Run the new pipeline tests and full regression suite in CI
+- [ ] Validate combined decisions against representative real videos and edge cases
