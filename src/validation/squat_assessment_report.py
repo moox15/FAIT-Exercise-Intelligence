@@ -10,6 +10,7 @@ def build_squat_assessment_report(
     quality_status: str,
     source: str = "uploaded_video",
     model_version: str | None = None,
+    completed_rep_count: int | None = None,
 ) -> dict[str, Any]:
     """Build a clear report without fabricating correctness labels.
 
@@ -17,8 +18,10 @@ def build_squat_assessment_report(
     Rep boundaries and measurement quality are not evidence of correct form.
     """
     quality_ok = quality_status == "data_quality_usable_for_measurements"
+    rep_count = len(rep_summaries) if completed_rep_count is None else max(0, int(completed_rep_count))
     reps = []
-    for index, summary in enumerate(rep_summaries, start=1):
+    for index in range(1, rep_count + 1):
+        summary = rep_summaries[index - 1] if index <= len(rep_summaries) else {}
         reps.append({
             "rep_number": index,
             "status": "cannot_assess",
@@ -39,7 +42,7 @@ def build_squat_assessment_report(
         ),
         "quality_status": quality_status,
         "quality_gate_passed": quality_ok,
-        "completed_rep_count": len(reps),
+        "completed_rep_count": rep_count,
         "rep_results": reps,
         "model": {
             "name": None,
