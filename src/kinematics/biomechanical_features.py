@@ -58,7 +58,7 @@ def extract_squat_biomechanical_features(
     dt = timestamp - previous_timestamp if previous_timestamp is not None else None
     temporal_ok = dt is not None and 0 < dt <= max_gap_ms
 
-    previous_features = previous.get("features", {}) if isinstance(previous, Mapping) else {}
+    previous_features = previous.get("features", previous) if isinstance(previous, Mapping) else {}
     previous_angles = previous_features.get("joint_angles_degrees", {}) if isinstance(previous_features, Mapping) else {}
     for joint in JOINTS:
         current = angles[joint]
