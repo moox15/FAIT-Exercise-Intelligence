@@ -557,21 +557,21 @@ if result:
         dash_a, dash_b, dash_c, dash_d = st.columns(4)
         dash_a.metric("العدات المكتملة (تجريبي)", trainee_feedback["rep_count"])
         dash_b.metric("مدة الفيديو", f'{trainee_feedback["video_duration_seconds"]:.1f} ثانية')
-        dash_c.metric("متوسط زمن العدة", (
+        dash_c.metric("متوسط زمن النزول حتى بداية الصعود", (
             f'{trainee_feedback["average_rep_duration_seconds"]:.2f} ثانية'
             if trainee_feedback["average_rep_duration_seconds"] is not None else "—"
         ))
         dash_d.metric("مرحلة التمرين", trainee_feedback["current_phase_ar"])
-        st.caption("صوت التأكيد يعني أن عدّاد الحركة التجريبي اكتشف دورة كاملة فقط، وليس أن الأداء صحيح أو آمن.")
+        st.caption("يُسجَّل العدّ عند بدء الصعود بعد الوصول إلى أدنى نقطة؛ لذلك فالمدة المعروضة هي من بداية النزول حتى بداية الصعود، وليست زمن دورة كاملة أو حكمًا على صحة الأداء.")
         if trainee_feedback["completed_rep_events"] or trainee_feedback["tracking_warning_events"]:
             st.audio(build_feedback_audio(trainee_feedback), format="audio/wav")
             st.caption("المقطع الصوتي: نغمة عند اكتمال عدة، ونغمة مختلفة عند انقطاع التتبع. يُشغّل بعد انتهاء تحليل الفيديو وليس أثناء التمرين.")
         else:
             st.info("لا توجد عدات مكتملة أو انقطاعات تتبع لتوليد تنبيه صوتي.")
         if trainee_feedback["rep_durations_seconds"]:
-            st.markdown("**زمن كل عدة مكتملة**")
+            st.markdown("**المدة من بداية النزول حتى بداية الصعود لكل عدة محسوبة**")
             st.dataframe([
-                {"العدة": index, "المدة (ثانية)": round(duration, 2)}
+                {"العدة": index, "من بداية النزول إلى بداية الصعود (ثانية)": round(duration, 2)}
                 for index, duration in enumerate(trainee_feedback["rep_durations_seconds"], start=1)
             ], use_container_width=True, hide_index=True)
     else:
@@ -610,7 +610,26 @@ if result:
             st.caption("هذا التقرير يشرح قرارات عدّاد الحركة التجريبي فقط، ولا يصنّف صحة الأداء.")
         else:
             st.info("لم تبدأ محاولة حركة مكتشفة في هذا الفيديو.")
-        st.markdown("### 📈 ملخص القياسات لكل تكرار مكتمل")
+        st.markdown("### ⏱️ لحظات تسجيل العدّات")
+        event_rows = []
+        for line in result.get("jsonl", "").splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            state = record.get("rep_tracking", {})
+            if state.get("event") == "rep_completed":
+                event_rows.append({
+                    "العدة": len(event_rows) + 1,
+                    "التوقيت داخل الفيديو (ثانية)": round(record.get("timestamp_ms", 0) / 1000.0, 3),
+                    "زاوية الركبة عند بداية الصعود": (
+                        f'{state["smoothed_knee_angle_degrees"]:.1f}°'
+                        if state.get("smoothed_knee_angle_degrees") is not None else "—"
+                    ),
+                })
+        if event_rows:
+            st.dataframe(event_rows, use_container_width=True, hide_index=True)
+        st.caption("التوقيت والزاوية يحددان لحظة إطلاق حدث العدّ التجريبي، ولا يثبتان اكتمال المدى الحركي أو صحة التكنيك.")
+        st.markdown("### 📈 ملخص القياسات لكل تكرار محسوب")
         rep_summaries = result.get("rep_summaries", [])
         if rep_summaries:
             for index, summary in enumerate(rep_summaries, start=1):
