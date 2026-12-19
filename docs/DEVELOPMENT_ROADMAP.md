@@ -159,3 +159,12 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Display combined status and issue explanations in Arabic
 - [ ] Run the new pipeline tests and full regression suite in CI
 - [ ] Validate combined decisions against representative real videos and edge cases
+
+
+### CI regression follow-up
+- [x] Adjust state-machine test helper to capture one-frame events across repeated samples without changing production event semantics
+- [x] Use a realistic non-zero sample gap for interval-phase reconstruction tests
+- [x] Allow pending dataset-owner approval without an approval reference; require the reference only after approval
+- [x] Correct test fixtures so governance violations are not overwritten by fixture setup
+- [x] Treat adjudicated uncertainty as a completed review workflow while preserving the uncertainty record
+- [ ] Confirm the complete GitHub Actions suite passes after these corrections
