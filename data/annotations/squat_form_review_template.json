@@ -1,0 +1,27 @@
+{
+  "session_id": "session_pseudo_001",
+  "exercise_id": "bodyweight_squat",
+  "rep_index": 1,
+  "protocol_version": "squat_form_v0.1-draft",
+  "camera_view": "side",
+  "clip_quality": "assessable",
+  "consent_for_research": false,
+  "reviewer_a": {
+    "reviewer_id": "reviewer_pseudo_a",
+    "label": "cannot_assess",
+    "indicators": [],
+    "rationale": ""
+  },
+  "reviewer_b": {
+    "reviewer_id": "reviewer_pseudo_b",
+    "label": "cannot_assess",
+    "indicators": [],
+    "rationale": ""
+  },
+  "review_state": "pending",
+  "adjudicator_id": null,
+  "adjudicated_label": null,
+  "adjudication_note": null,
+  "uncertainty_reason": "pending human review",
+  "evidence": []
+}
