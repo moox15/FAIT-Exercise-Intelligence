@@ -99,6 +99,39 @@ class RepAggregationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             acc.update(100, "descent", self.features(149, 147))
 
+    def test_abort_discards_partial_rep_and_deactivates_accumulator(self):
+        acc = SquatRepFeatureAccumulator()
+        acc.start(0)
+        acc.update(100, "descent", self.features(150, 148))
+        acc.abort()
+        self.assertFalse(acc.is_active)
+        self.assertEqual(acc.frame_count, 0)
+        self.assertEqual(acc.samples["left_knee"], [])
+        with self.assertRaises(RuntimeError):
+            acc.update(200, "ascent", self.features(120, 118))
+        with self.assertRaises(RuntimeError):
+            acc.finish(300)
+
+    def test_new_rep_after_abort_starts_with_clean_samples(self):
+        acc = SquatRepFeatureAccumulator()
+        acc.start(0)
+        acc.update(100, "descent", self.features(150, 148))
+        acc.abort()
+        acc.start(1000)
+        acc.update(1100, "descent", self.features(130, 128))
+        result = acc.finish(1200)
+        self.assertEqual(result["frame_count"], 1)
+        self.assertEqual(result["range_of_motion"]["left_knee"]["valid_sample_count"], 1)
+
+    def test_finish_deactivates_accumulator(self):
+        acc = SquatRepFeatureAccumulator()
+        acc.start(0)
+        acc.update(100, "descent", self.features(150, 148))
+        acc.finish(200)
+        self.assertFalse(acc.is_active)
+        with self.assertRaises(RuntimeError):
+            acc.finish(300)
+
 
 if __name__ == "__main__":
     unittest.main()
