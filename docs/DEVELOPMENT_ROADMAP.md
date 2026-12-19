@@ -133,3 +133,12 @@ Add new exercise families only when their definitions, required views, data sour
 - [ ] Verify the declared view against manually reviewed clips and camera setup metadata
 - [ ] Validate framing limits and view requirements on consented reference videos
 - [ ] Add calibrated camera geometry only if a validated measurement requires it
+
+
+### Trainee feedback dashboard (v0.1)
+- [x] Display experimental completed-rep count, video duration, phase, and rep duration summaries when session quality passes
+- [x] Overlay experimental count and phase on the annotated export
+- [x] Generate post-analysis confirmation and tracking-interruption audio cues
+- [ ] Implement a streaming live-camera runtime and bounded-latency event delivery
+- [ ] Validate rep counting on consented reference videos before enabling any form-quality labels
+- [ ] Complete expert-reviewed indicator definitions and participant-independent validation before corrective voice coaching
