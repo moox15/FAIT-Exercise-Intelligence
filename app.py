@@ -6,6 +6,9 @@ import cv2
 import mediapipe as mp
 import streamlit as st
 
+from src.pose.landmark_adapter import mediapipe_landmarks_to_named
+from src.kinematics.exercise_features import extract_squat_kinematics
+
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
 POSE_CONNECTIONS = mp.tasks.vision.PoseLandmarksConnections.POSE_LANDMARKS
@@ -70,10 +73,15 @@ def analyze_video(video_bytes, suffix, progress):
                         pose = result.pose_landmarks[0]
                         draw_pose(frame, pose)
                         detected += 1
-                        records.append({"schema_version":"0.1","frame_index":frame_index,
+                        world_pose = result.pose_world_landmarks[0] if result.pose_world_landmarks else None
+                        named_world = (mediapipe_landmarks_to_named(
+                            world_pose, coordinate_space="mediapipe_world") if world_pose else {})
+                        kinematics = extract_squat_kinematics(named_world)
+                        records.append({"schema_version":"0.2","frame_index":frame_index,
                             "timestamp_ms":timestamp_ms,"pose_provider":"mediapipe_pose_landmarker",
                             "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
-                            "landmarks":[landmark_record(i, lm) for i, lm in enumerate(pose)]})
+                            "landmarks":[landmark_record(i, lm) for i, lm in enumerate(pose)],
+                            "kinematics":kinematics})
                         label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
                     else: label, color = "NO POSE DETECTED", (80, 170, 240)
                     cv2.rectangle(frame, (0,0), (width,46), (20,27,43), -1)
@@ -145,8 +153,14 @@ if analyze and uploaded is not None:
             video_data, jsonl_data, frames, detected = analyze_video(
                 uploaded.getvalue(), Path(uploaded.name).suffix.lower() or ".mp4", progress.progress)
             progress.progress(1.0, text="اكتمل التحليل")
+            valid_kinematics = []
+            for line in jsonl_data.splitlines():
+                kin = json.loads(line).get("kinematics", {})
+                if kin.get("valid"):
+                    valid_kinematics.append(kin)
             st.session_state["analysis"] = {"video":video_data,"jsonl":jsonl_data,
-                "frames":frames,"detected":detected,"name":Path(uploaded.name).stem}
+                "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
+                "valid_kinematics":valid_kinematics}
         except Exception as exc: st.exception(exc)
 
 result = st.session_state.get("analysis")
@@ -165,6 +179,21 @@ if result:
         file_name=f'{result["name"]}_pose.mp4',mime="video/mp4",use_container_width=True)
     d2.download_button("⬇️ تحميل بيانات الـLandmarks",result["jsonl"],
         file_name=f'{result["name"]}_landmarks.jsonl',mime="application/x-ndjson",use_container_width=True)
+    valid_kinematics = result.get("valid_kinematics", [])
+    st.markdown("### 📐 زوايا المفاصل (3D World Landmarks)")
+    if valid_kinematics:
+        latest = valid_kinematics[-1]["angles"]
+        angle_cols = st.columns(4)
+        labels = [("left_knee","الركبة اليسرى"),("right_knee","الركبة اليمنى"),
+                  ("left_hip","الورك الأيسر"),("right_hip","الورك الأيمن")]
+        for col, (key, label) in zip(angle_cols, labels):
+            angle = latest[key]
+            value = angle["value_degrees"]
+            col.metric(label, f"{value:.1f}°" if angle["valid"] and value is not None else "غير متاح")
+        st.caption(f"عدد الفريمات التي احتوت على الزوايا الأربع الصالحة: {len(valid_kinematics)}. المعروض آخر Frame صالح.")
+    else:
+        st.info("لم تتوفر World Landmarks بجودة كافية لحساب الزوايا. لن نخمن القيم.")
+    st.caption("الزوايا قياسات هندسية أولية وليست تقييمًا لصحة الأداء أو توصية تدريبية أو طبية.")
     st.caption("نسبة الاكتشاف تقيس ظهور الـPose في الفريمات فقط، وليست درجة جودة أداء التمرين أو تقييماً طبياً.")
 
 st.markdown("---")
