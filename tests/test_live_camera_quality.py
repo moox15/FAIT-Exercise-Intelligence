@@ -35,6 +35,7 @@ def test_live_frame_quality_rejects_unsupported_view(view):
 def test_live_frame_quality_rejects_missing_landmark():
     points = _points()
     del points["left_ankle"]
+    del points["right_ankle"]
     ok, _ = live_frame_quality(
         points, width=640, height=480, declared_view="side"
     )
@@ -44,6 +45,7 @@ def test_live_frame_quality_rejects_missing_landmark():
 def test_live_frame_quality_rejects_low_visibility():
     points = _points()
     points["right_knee"]["visibility"] = 0.2
+    points["left_knee"]["visibility"] = 0.2
     ok, _ = live_frame_quality(
         points, width=640, height=480, declared_view="side"
     )
@@ -53,6 +55,7 @@ def test_live_frame_quality_rejects_low_visibility():
 def test_live_frame_quality_rejects_landmark_outside_frame_margin():
     points = _points()
     points["left_ankle"]["x"] = 0.005
+    points["right_ankle"]["x"] = 0.005
     ok, _ = live_frame_quality(
         points, width=640, height=480, declared_view="side"
     )
