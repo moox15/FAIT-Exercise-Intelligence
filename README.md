@@ -148,3 +148,13 @@ Before collecting reference videos, follow the [squat data collection and review
 ## Annotation review quality control
 
 Use the [two-reviewer annotation review QC guide](docs/ANNOTATION_REVIEW_QUALITY_CONTROL.md) and run `python scripts/audit_annotation_reviews.py --review-csv data/annotations/session_001_review.csv --output outputs/session_001_review_qc.json`. The audit checks workflow completeness only and never approves ground truth or movement quality.
+
+## Reference dataset manager
+
+Use `data/annotations/reference_dataset_manifest_template.csv` as the linked-session register. It connects prediction output, both independent reviewer timestamp files, the review summary and QC report, and the adjudicated ground-truth file.
+
+```bash
+python scripts/audit_reference_dataset.py --manifest data/annotations/reference_dataset_manifest.csv --output outputs/reference_dataset_audit.json
+```
+
+The manager checks file links, review workflow status, protocol/governance metadata, explicit data-owner approval references, and participant split leakage. `ready_for_evaluation` is administrative readiness only; the tool never approves ground truth or establishes scientific validity. See [the reference dataset manager guide](docs/REFERENCE_DATASET_MANAGER.md).
