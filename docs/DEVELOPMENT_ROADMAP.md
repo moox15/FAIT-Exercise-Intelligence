@@ -93,3 +93,9 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Require a separate human data-owner approval reference; automated tools never approve ground truth
 - [ ] Pilot the complete collection-to-evaluation workflow on consented, non-identifying reference sessions
 - [ ] Run the full test suite and inspect generated reports in the target environment
+### Pose dataset ingestion (v0.1)
+- [x] Define provider-labelled canonical frame schema with explicit coordinate space and units
+- [x] Add JSONL normalizer with finite-coordinate, confidence, duplicate-landmark, and monotonic-timestamp validation
+- [x] Preserve coordinate values and record source/ingestion provenance without implicit transforms
+- [ ] Add provider-specific adapters and verify topology/units against real source exports
+- [ ] Run ingestion tests and round-trip checks in the target environment
