@@ -203,3 +203,50 @@ def audit_pose_stream(
         "issues": issues,
         "limitations": limitations,
     }
+
+
+def make_temporal_quality_record(
+    frame_index: int,
+    timestamp_ms: int,
+    landmarks: Mapping[str, Mapping[str, Any]],
+    *,
+    pose_available: bool,
+) -> dict[str, Any]:
+    """Build the minimal canonical record used by the in-app quality gate.
+
+    The supplied landmarks must already be named and expressed in the same
+    coordinate source used by downstream measurements. No points are inferred.
+    """
+    if isinstance(frame_index, bool) or not isinstance(frame_index, int) or frame_index < 0:
+        raise ValueError("frame_index must be a non-negative integer")
+    if isinstance(timestamp_ms, bool) or not isinstance(timestamp_ms, int) or timestamp_ms < 0:
+        raise ValueError("timestamp_ms must be a non-negative integer")
+    if not isinstance(pose_available, bool):
+        raise ValueError("pose_available must be boolean")
+    if not isinstance(landmarks, Mapping):
+        raise ValueError("landmarks must be a mapping of stable names to coordinates")
+    points = []
+    if pose_available:
+        for name, values in landmarks.items():
+            if not isinstance(name, str) or not name.strip() or not isinstance(values, Mapping):
+                raise ValueError("each landmark must have a stable name and coordinate mapping")
+            point = {"name": name.strip()}
+            for axis in ("x", "y", "z"):
+                if axis not in values:
+                    raise ValueError(f"landmark {name} is missing {axis}")
+                coordinate = float(values[axis])
+                if not math.isfinite(coordinate):
+                    raise ValueError(f"landmark {name}.{axis} must be finite")
+                point[axis] = coordinate
+            points.append(point)
+        if not points:
+            raise ValueError("pose_available requires at least one named landmark")
+    elif landmarks:
+        raise ValueError("landmarks must be empty when pose_available is false")
+    return {
+        "schema": CANONICAL_SCHEMA,
+        "frame_index": frame_index,
+        "timestamp_ms": timestamp_ms,
+        "pose_detected": pose_available,
+        "landmarks": points,
+    }
