@@ -133,8 +133,9 @@ def analyze_video(video_bytes, suffix, progress):
         finally:
             cap.release()
             writer.release()
-        return (output.read_bytes(),\n                "\\n".join(json.dumps(r, separators=(",",":")) for r in records),\n                frame_index, detected, rep_summaries)
-
+        return (output.read_bytes(),
+                "\\n".join(json.dumps(r, separators=(",",":")) for r in records),
+                frame_index, detected, rep_summaries)
 st.set_page_config(page_title="FAIT | Exercise Intelligence", page_icon="🏃", layout="wide")
 st.markdown("""
 <style>
