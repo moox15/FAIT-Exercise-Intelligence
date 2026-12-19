@@ -1,6 +1,7 @@
 """Adapters from MediaPipe Pose's 33-point schema to named landmarks."""
 from __future__ import annotations
 
+import math
 from typing import Any, Mapping, Sequence
 
 # MediaPipe Pose landmark indices (BlazePose): https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
@@ -38,13 +39,18 @@ def mediapipe_landmarks_to_named(
                       for axis in ("x", "y", "z")}
         except (AttributeError, KeyError, TypeError, ValueError):
             continue
+        if not all(math.isfinite(value) for value in record.values()):
+            raise ValueError(f"landmark {name} contains a non-finite coordinate")
         for key in ("visibility", "presence"):
             value = (lm.get(key) if isinstance(lm, Mapping) else getattr(lm, key, None))
             if value is not None:
                 try:
-                    record[key] = float(value)
-                except (TypeError, ValueError):
-                    pass
+                    confidence = float(value)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"landmark {name}.{key} must be numeric") from exc
+                if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+                    raise ValueError(f"landmark {name}.{key} must be finite and in [0, 1]")
+                record[key] = confidence
         record["coordinate_space"] = coordinate_space
         named[name] = record
     return named
