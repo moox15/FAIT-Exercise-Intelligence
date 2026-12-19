@@ -16,6 +16,14 @@ def audit_rep_annotation(record: Mapping[str, Any]) -> dict[str, Any]:
         blockers.append("session_or_rep_identity_missing")
     if not record.get("protocol_version"):
         blockers.append("protocol_version_missing")
+    try:
+        rep_start = int(record.get("rep_start_timestamp_ms"))
+        rep_end = int(record.get("rep_end_timestamp_ms"))
+        if rep_start < 0 or rep_end <= rep_start:
+            raise ValueError
+    except (TypeError, ValueError):
+        blockers.append("invalid_rep_time_bounds")
+        rep_start = rep_end = None
     if record.get("review_state") not in VALID_REVIEW_STATES:
         blockers.append("invalid_review_state")
 
@@ -54,6 +62,13 @@ def audit_rep_annotation(record: Mapping[str, Any]) -> dict[str, Any]:
                 item.get("frame_index") is not None or item.get("timestamp_ms") is not None
             ):
                 blockers.append(f"evidence_{index}_timestamp_missing")
+            elif rep_start is not None and rep_end is not None and item.get("timestamp_ms") is not None:
+                try:
+                    evidence_ms = int(item["timestamp_ms"])
+                    if not rep_start <= evidence_ms <= rep_end:
+                        blockers.append(f"evidence_{index}_outside_rep_bounds")
+                except (TypeError, ValueError):
+                    blockers.append(f"evidence_{index}_invalid_timestamp")
     if record.get("clip_quality") != "assessable":
         blockers.append("clip_not_confirmed_assessable")
     if record.get("consent_for_research") is not True:
