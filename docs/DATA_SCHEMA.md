@@ -106,3 +106,40 @@ Every dataset ingestion must include source, version, license, source skeleton f
 
 ## 5. Validation
 Schemas should be versioned and validated in tests. Reject malformed timestamps, unknown landmark IDs, invalid units, impossible confidence ranges, and unlabelled coordinate spaces.
+
+
+## 6. Squat biomechanical feature records (v0.1)
+
+The frame-level feature engine may emit the following derived record shape:
+
+```json
+{
+  "feature_set": "squat_biomechanical_features_v0.1",
+  "timestamp_ms": 1200,
+  "joint_angles_degrees": {
+    "left_knee": 98.2,
+    "right_knee": 101.4,
+    "left_hip": 112.0,
+    "right_hip": 110.7
+  },
+  "bilateral_asymmetry": {
+    "knee": {"absolute_difference_degrees": 3.2, "valid": true},
+    "hip": {"absolute_difference_degrees": 1.3, "valid": true}
+  },
+  "angular_velocity": {
+    "left_knee": {"value_degrees_per_second": -42.0, "valid": true, "reason": null}
+  },
+  "assessment_status": "measurement_only_not_form_assessment"
+}
+```
+
+The example is synthetic. Missing/invalid measurements are represented as null
+with an explicit validity flag and reason. Angular velocity requires two valid
+samples with strictly increasing timestamps no farther apart than the configured
+maximum gap. Values are descriptive measurements, not form-quality labels.
+
+Repetition summaries are produced only when the caller explicitly supplies
+rep-start and rep-completion boundaries. They include duration, observed phase
+durations, per-joint observed range of motion, and bilateral angle-difference
+summaries. Do not infer a completed repetition from an incomplete or aborted
+cycle. See [the feature engine protocol](BIOMECHANICAL_FEATURES.md).
