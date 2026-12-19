@@ -293,11 +293,14 @@ if result:
 
     st.markdown("### 🎥 الفيديو بعد إظهار نقاط الجسم")
     st.video(result["video"])
-    d1,d2 = st.columns(2)
+    d1,d2,d3 = st.columns(3)
     d1.download_button("⬇️ تحميل الفيديو المحلّل",result["video"],
         file_name=f'{result["name"]}_pose.mp4',mime="video/mp4",use_container_width=True)
     d2.download_button("⬇️ تحميل بيانات الـLandmarks",result["jsonl"],
         file_name=f'{result["name"]}_landmarks.jsonl',mime="application/x-ndjson",use_container_width=True)
+    quality_json = json.dumps(quality_report, ensure_ascii=False, indent=2)
+    d3.download_button("⬇️ تقرير جودة البيانات",quality_json,
+        file_name=f'{result["name"]}_temporal_quality.json',mime="application/json",use_container_width=True)
     valid_kinematics = result.get("valid_kinematics", [])
     st.markdown("### 📐 زوايا المفاصل (3D World Landmarks)")
     if quality_usable and valid_kinematics:
