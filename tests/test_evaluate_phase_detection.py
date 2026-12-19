@@ -15,7 +15,7 @@ def test_frame_metrics_and_interval_iou_for_perfect_mapped_phase():
     records = [
         frame(0, "descending"), frame(100, "descending"),
         frame(200, "bottom"), frame(300, "bottom"),
-        frame(400, "ascending"), frame(500, "ascending"),
+        frame(400, "ascending"), frame(500, "ascending"), frame(600, "ready"),
     ]
     truth = [
         annotation("descent", 0, 200),
