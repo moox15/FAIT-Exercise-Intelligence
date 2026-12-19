@@ -340,41 +340,70 @@ st.markdown("""
 
 st.markdown("""
 <div class="live-shell" dir="rtl">
-  <div class="live-kicker">FAIT LIVE COACH · BETA</div>
-  <div class="live-title">تدريب مباشر أمام الكاميرا</div>
-  <div class="live-subtitle">شوف جسمك والهيكل الحركي فوقه لحظة بلحظة، وتابع العدّ ومرحلة الحركة وجودة التتبّع.</div>
-  <div class="live-hint">أفضل إعداد: كاميرا ثابتة بزاوية جانبية، الجسم كامل ظاهر من الرأس للقدم، وإضاءة واضحة.</div>
+  <div class="live-kicker">FAIT TRAINING STUDIO · LIVE SESSION</div>
+  <div class="live-title">ابدأ تمرينك — وشوف جسمك مباشرة</div>
+  <div class="live-subtitle">الكاميرا في الواجهة، والإرشادات على جنبك. النظام يتابع ظهور جسمك ومراحل حركة السكوات لحظيًا.</div>
 </div>
 """, unsafe_allow_html=True)
-live_view = st.selectbox("زاوية التصوير", ["side", "front", "oblique", "unknown"], format_func=lambda value: {"side": "جانبي — الوضع التجريبي للسكوات", "front": "أمامي", "oblique": "مائل", "unknown": "غير معروف"}[value], key="live_camera_view")
+live_view = st.selectbox("زاوية التصوير", ["side", "front", "oblique", "unknown"], format_func=lambda value: {"side": "جانبي", "front": "أمامي", "oblique": "مائل", "unknown": "غير محدد"}[value], key="live_camera_view")
+if live_view != "side":
+    st.info("لعدّ السكوات في النسخة الحالية، اختار تصوير جانبي ثابت. باقي الزوايا غير مدعومة للعدّ التجريبي.")
 if not MODEL_PATH.is_file():
     st.warning("ملف MediaPipe غير موجود. نفّذ: python scripts/download_pose_model.py")
 else:
     from streamlit_webrtc import RTCConfiguration, WebRtcMode, webrtc_streamer
     from src.live_camera import LiveSquatProcessor
-    live_ctx = webrtc_streamer(key="fait_live_squat_camera", mode=WebRtcMode.SENDRECV, video_processor_factory=lambda: LiveSquatProcessor(str(MODEL_PATH), declared_view=live_view), media_stream_constraints={"video": True, "audio": False}, rtc_configuration=RTCConfiguration({"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]}), async_processing=True)
-    @st.fragment(run_every="500ms")
-    def render_live_metrics():
-        processor = live_ctx.video_processor
-        if processor is None:
-            st.info("اضغط Start لفتح الكاميرا، واسمح للمتصفح باستخدامها.")
-            st.caption("هتظهر صورتك داخل نافذة الكاميرا، والهيكل الحركي هيتحرك فوق جسمك مباشرة.")
-            return
-        snapshot = processor.snapshot()
-        status_col, count_col, phase_col = st.columns([1.5, 1, 1])
-        with status_col:
-            st.markdown(f'<div class="live-status"><strong>حالة التتبّع</strong><br>{snapshot["status"]}</div>', unsafe_allow_html=True)
-        count_col.metric("العدات التجريبية", snapshot["rep_count"])
-        phase_col.metric("مرحلة الحركة", snapshot["phase_ar"])
-        angle = snapshot.get("smoothed_knee_angle_degrees")
-        angle_col, detected_col, processed_col = st.columns(3)
-        angle_col.metric("متوسط زاوية الركبتين", f"{angle:.1f}°" if angle is not None and snapshot["valid"] else "—")
-        detected_col.metric("إطارات تم رصد الجسم فيها", snapshot["detected_frames"])
-        processed_col.metric("إجمالي الإطارات", snapshot["processed_frames"])
-        if snapshot.get("last_event_ar"): st.success(snapshot["last_event_ar"])
-        st.caption("الهيكل الحركي يوضح نقاط الجسم التي يرصدها النظام، وليس تقييمًا لصحة وضع المفاصل.")
-        st.warning("تنبيه: العدّ وتتبع المراحل تجريبيان. الواجهة لا تصدر حكم صح/غلط قبل اعتماد نموذج التقييم والتحقق منه.")
-    render_live_metrics()
+    camera_col, coach_col = st.columns([2.15, 1], gap="large")
+    with camera_col:
+        st.markdown("#### 📷 الكاميرا المباشرة")
+        live_ctx = webrtc_streamer(key="fait_live_squat_camera", mode=WebRtcMode.SENDRECV, video_processor_factory=lambda: LiveSquatProcessor(str(MODEL_PATH), declared_view=live_view), media_stream_constraints={"video": True, "audio": False}, rtc_configuration=RTCConfiguration({"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]}), async_processing=True)
+        st.caption("خلّي الكاميرا ثابتة، واظهر جسمك كاملًا من الكتف لحد القدم.")
+    with coach_col:
+        st.markdown("#### 🧭 مساعدك أثناء التمرين")
+        @st.fragment(run_every="500ms")
+        def render_live_metrics():
+            processor = live_ctx.video_processor
+            if processor is None:
+                st.markdown("**جاهز للبدء؟**")
+                st.info("اضغط Start واسمح للمتصفح باستخدام الكاميرا. قف على بُعد يسمح بظهور جسمك كاملًا.")
+                st.markdown("**قبل ما تبدأ**")
+                st.markdown("- خلي الموبايل/اللابتوب ثابت.")
+                st.markdown("- خلي التصوير جانبيًا.")
+                st.markdown("- تأكد إن الركبتين والقدمين ظاهرين.")
+                return
+            snapshot = processor.snapshot()
+            phase = snapshot.get("phase", "waiting_for_top")
+            cues = {
+                "waiting_for_top": ("ابدأ من الوقوف", "قف مستقيمًا واثبت لحظة حتى يلتقط النظام وضع البداية."),
+                "setup": ("أنت في وضع البداية", "ابدأ النزول بهدوء عندما تكون مستعدًا."),
+                "descent": ("مرحلة النزول", "استمر في النزول بتحكم، وحافظ على ثبات الكاميرا."),
+                "bottom_transition": ("نقطة تغيير الاتجاه", "ابدأ الصعود تدريجيًا من غير حركة مفاجئة."),
+                "ascent": ("مرحلة الصعود", "واصل الصعود حتى ترجع لوضع الوقوف."),
+                "return_to_top": ("العودة للوقوف", "اكمل الوقوف بالكامل قبل بدء العدة التالية."),
+            }
+            cue_title, cue_body = cues.get(phase, ("في انتظار الحركة", "قف في مجال رؤية الكاميرا."))
+            st.metric("العدات المكتملة", snapshot["rep_count"])
+            st.markdown(f"**المرحلة الحالية: {snapshot['phase_ar']}**")
+            st.markdown(f'<div class="live-status"><strong>{cue_title}</strong><br>{cue_body}</div>', unsafe_allow_html=True)
+            status = snapshot.get("status", "")
+            if "التتبّع المباشر يعمل" in status:
+                st.success("جسمك ظاهر والنظام بيتابع الحركة.")
+            else:
+                st.warning(status)
+                fixes = {
+                    "هذا النموذج التجريبي يتطلب زاوية جانبية": "غيّر مكان الكاميرا لتكون على جانبك.",
+                    "أبعاد إطار الكاميرا غير صالحة": "أعد تشغيل الكاميرا أو حدّث الصفحة.",
+                    "بعض نقاط الجسم المطلوبة غير ظاهرة": "ارجع خطوة للخلف حتى تظهر الركبتان والقدمان.",
+                    "بيانات وضوح نقاط الجسم غير متاحة": "حسّن الإضاءة وتأكد أن جسمك واضح.",
+                    "ابتعد قليلًا أو حسّن الإضاءة لإظهار الجسم": "ابتعد قليلًا عن الكاميرا أو زوّد الإضاءة.",
+                    "اجعل الجسم كاملًا داخل إطار الكاميرا": "حرّك الكاميرا للخلف حتى يظهر جسمك كاملًا.",
+                    "الجسم ظاهر، لكن قياس الركبتين غير مكتمل — ثبّت وضعك وحسّن الإضاءة": "خلّي الركبتين واضحتين من غير تداخل، وحسّن الإضاءة.",
+                    "لم يتم رصد الجسم": "قف أمام الكاميرا واظهر جسمك كاملًا.",
+                }
+                st.info(fixes.get(status, "ثبّت الكاميرا واظهر جسمك كاملًا داخل الصورة."))
+            st.caption(f"جودة التتبع: {snapshot['detected_frames']} إطار واضح من {snapshot['processed_frames']} إطار تم تحليله.")
+            st.caption("الإرشادات هنا لمراحل الحركة وتجهيز الكاميرا فقط؛ ليست حكمًا على صحة وضع جسمك.")
+        render_live_metrics()
 st.markdown("---")
 
 left, right = st.columns([1.05,1.45], gap="large")
