@@ -18,6 +18,14 @@ streamlit run app.py
 
 Open the local URL printed by Streamlit (usually http://localhost:8501).
 
+## Manually annotate repetition ground truth
+
+```bash
+python scripts/annotate_reps.py --video data/videos/squat_001.mp4 --output data/annotations/squat_001.csv
+```
+
+Use SPACE to mark a completed repetition, Z to undo, J/L to move one frame, A/D to move ten frames, and Q to save and quit. See [the annotation guide](docs/MANUAL_REP_ANNOTATION.md) for the protocol and limitations.
+
 ## Run the original OpenCV demo
 
 ~~~bash
