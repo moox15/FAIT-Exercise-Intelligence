@@ -158,3 +158,33 @@ Rep summaries are currently generated in the UI session when the experimental
 state machine emits `rep_completed`. The summary is a derived view, not
 ground-truth annotation. Use manual annotations and independent review for
 evaluation.
+
+
+## 8. Movement-quality eligibility decision
+
+The validation gate emits an eligibility record, not a form score:
+
+```json
+{
+  "schema_version": "movement_quality_eligibility_v0.1",
+  "exercise_assessment": "not_assessed",
+  "indicator_results": [
+    {
+      "indicator_id": "squat_candidate_observation",
+      "decision": "cannot_assess",
+      "blockers": ["indicator_not_validated"],
+      "assessment_status": "eligibility_only_not_form_assessment",
+      "automated_feedback_permitted": false
+    }
+  ],
+  "aggregate_score": null,
+  "automated_feedback_permitted": false,
+  "safety_decision": "allow",
+  "policy": "evidence_before_feedback"
+}
+```
+
+The example is synthetic. A successful eligibility decision means only
+`eligible_for_human_review`; it is not a correctness judgment and does not
+authorize automated feedback. Safety caution/block decisions remain
+authoritative.
