@@ -15,6 +15,7 @@ from src.kinematics.biomechanical_features import (
 from src.kinematics.squat_state_machine import SquatRepCounter
 from src.ingestion.temporal_quality import audit_pose_stream, make_temporal_quality_record
 from src.validation.camera_view import audit_camera_view
+from src.feedback.session_feedback import build_session_feedback, build_feedback_audio
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
@@ -151,6 +152,14 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                         label, color = "NO POSE DETECTED", (80, 170, 240)
                     cv2.rectangle(frame, (0,0), (width,46), (20,27,43), -1)
                     cv2.putText(frame, label, (16,30), cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2, cv2.LINE_AA)
+                    phase_text = rep_state.get("phase", "unknown").upper()
+                    count_text = f"REPS: {rep_state.get('rep_count', 0)} | PHASE: {phase_text}"
+                    cv2.rectangle(frame, (0,46), (width,86), (20,27,43), -1)
+                    cv2.putText(frame, count_text, (16,73), cv2.FONT_HERSHEY_SIMPLEX, .62,
+                                (90,235,190), 2, cv2.LINE_AA)
+                    if rep_state.get("event") == "rep_completed":
+                        cv2.putText(frame, "REP COMPLETED", (max(16,width-250), 73),
+                                    cv2.FONT_HERSHEY_SIMPLEX, .58, (90,235,190), 2, cv2.LINE_AA)
                     writer.write(frame)
                     if total > 0 and frame_index % 3 == 0: progress(min(frame_index / total, 1.0))
         finally:
@@ -330,6 +339,40 @@ if result:
     st.caption("هذا فحص جودة بيانات فقط، وليس اعتماداً علمياً أو تقييماً لصحة الأداء.")
 
     quality_usable = quality_status == "stream_usable_for_measurements"
+    trainee_feedback = build_session_feedback(
+        result.get("jsonl", ""), result.get("rep_summaries", [])
+    )
+    st.markdown("### 🏋️ شاشة المتدرب")
+    if quality_usable:
+        dash_a, dash_b, dash_c, dash_d = st.columns(4)
+        dash_a.metric("العدات المكتملة (تجريبي)", trainee_feedback["rep_count"])
+        dash_b.metric("زمن الفيديو", f'{trainee_feedback["video_duration_seconds"]:.1f} ثانية')
+        dash_c.metric("متوسط زمن العدة", (
+            f'{trainee_feedback["average_rep_duration_seconds"]:.2f} ثانية'
+            if trainee_feedback["average_rep_duration_seconds"] is not None else "—"
+        ))
+        dash_d.metric("مرحلة الحركة", trainee_feedback["current_phase_ar"])
+        st.caption("صوت التأكيد يعني أن عدّاد الحركة التجريبي اكتشف دورة كاملة فقط، وليس أن الأداء صحيح أو آمن.")
+        if trainee_feedback["completed_rep_events"] or trainee_feedback["tracking_warning_events"]:
+            st.audio(build_feedback_audio(trainee_feedback), format="audio/wav")
+            st.caption("المقطع الصوتي المولّد: نغمة عند اكتمال عدة، ونغمة مختلفة عند فقد التتبع. يُشغّل بعد انتهاء تحليل الفيديو، وليس أثناء تمرين حي.")
+        else:
+            st.info("لا توجد أحداث عدّ مكتملة أو انقطاعات تتبع لتوليد تنبيه صوتي.")
+        if trainee_feedback["rep_durations_seconds"]:
+            st.markdown("**زمن كل عدة مكتملة**")
+            st.dataframe([
+                {"العدة": index, "المدة (ثانية)": round(duration, 2)}
+                for index, duration in enumerate(trainee_feedback["rep_durations_seconds"], start=1)
+            ], use_container_width=True, hide_index=True)
+    else:
+        st.info(
+            f'زمن الفيديو المرصود: {trainee_feedback["video_duration_seconds"]:.1f} ثانية. '
+            "تم إيقاف عرض العدّ والقياسات لأن جودة التتبع تحتاج مراجعة."
+        )
+    st.warning(
+        "تقييم صحة الحركة والتنبيه لتصحيح وضع الجسم غير مفعّلين: تعريف السكوات الحالي تجريبي "
+        "ولم يُعتمد على بيانات مرجعية ومراجعة مختصين."
+    )
     if quality_usable:
         rep_state = result.get("rep_state", {})
         st.markdown("### 🔁 تتبّع التكرارات (تجريبي)")
