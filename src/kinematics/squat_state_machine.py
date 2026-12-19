@@ -1,4 +1,4 @@
-"""Experimental squat phase and repetition state machine, version 0.2."""
+"""Experimental squat phase and repetition state machine, version 0.3."""
 from __future__ import annotations
 
 from collections import deque
@@ -21,7 +21,7 @@ class SquatRepCounter:
             180 >= top_angle_degrees >= setup_entry_degrees > descent_start_degrees
             > bottom_angle_degrees >= 0
         ):
-            raise ValueError("Expected 180 >= top > descent_start > bottom >= 0")
+            raise ValueError("Expected 180 >= top >= setup_entry > descent_start > bottom >= 0")
         if not bottom_angle_degrees < ascent_start_degrees < top_angle_degrees:
             raise ValueError("ascent_start must be between bottom and top")
         if smoothing_window < 1 or min_rep_duration_ms < 0 or max_gap_ms < 1:
