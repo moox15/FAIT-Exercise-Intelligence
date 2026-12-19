@@ -61,6 +61,7 @@ def analyze_video(video_bytes, suffix, progress):
         rep_accumulator = SquatRepFeatureAccumulator()
         rep_summaries = []
         previous_feature_record = None
+        last_frame_timestamp_ms = None
         options = mp.tasks.vision.PoseLandmarkerOptions(
             base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
             running_mode=mp.tasks.vision.RunningMode.VIDEO, num_poses=1,
@@ -91,7 +92,17 @@ def analyze_video(video_bytes, suffix, progress):
                         bilateral_mean = ((knees["left_knee"]["value_degrees"] +
                                            knees["right_knee"]["value_degrees"]) / 2.0
                                           if bilateral_valid else None)
+                        if (last_frame_timestamp_ms is not None and
+                                timestamp_ms - last_frame_timestamp_ms > rep_counter.max_gap_ms):
+                            rep_accumulator.abort()
+                        last_frame_timestamp_ms = timestamp_ms
                         rep_state = rep_counter.update(bilateral_mean,timestamp_ms,valid=bilateral_valid)
+                        if rep_state["event"] in {
+                            "descent_aborted", "rep_rejected_too_short",
+                            "invalid_timestamp", "invalid_landmarks",
+                            "invalid_angle", "angle_out_of_range",
+                        }:
+                            rep_accumulator.abort()
                         biomechanical = extract_squat_biomechanical_features(
                             kinematics, timestamp_ms, previous=previous_feature_record)
                         previous_feature_record = {
@@ -112,6 +123,8 @@ def analyze_video(video_bytes, suffix, progress):
                             "rep_tracking":rep_state})
                         label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
                     else:
+                        rep_accumulator.abort()
+                        last_frame_timestamp_ms = timestamp_ms
                         rep_state = rep_counter.update(None,timestamp_ms,valid=False)
                         invalid_kinematics = {"angles": {}}
                         biomechanical = extract_squat_biomechanical_features(
