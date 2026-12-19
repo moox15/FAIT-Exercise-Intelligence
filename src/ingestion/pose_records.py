@@ -89,6 +89,7 @@ def normalize_pose_record(record: Mapping[str, Any], metadata: Mapping[str, str]
     if missing:
         raise ValueError("missing explicit ingestion metadata: " + ", ".join(missing))
     session_id = str(metadata["session_id"]).strip()
+    coordinate_space = str(metadata["coordinate_space"]).strip()
     try:
         frame_index = _non_negative_integer(record["frame_index"], "frame_index")
         timestamp_ms = _non_negative_integer(record["timestamp_ms"], "timestamp_ms")
@@ -98,7 +99,7 @@ def normalize_pose_record(record: Mapping[str, Any], metadata: Mapping[str, str]
     if not isinstance(pose_detected, bool):
         raise ValueError("pose_detected must be boolean")
     raw_landmarks = record.get("landmarks", [])
-    landmarks = _normalize_landmarks(raw_landmarks, metadata["coordinate_space"])
+    landmarks = _normalize_landmarks(raw_landmarks, coordinate_space)
     if pose_detected and not landmarks:
         raise ValueError("pose_detected is true but no landmarks were supplied")
     if not pose_detected and landmarks:
@@ -111,7 +112,7 @@ def normalize_pose_record(record: Mapping[str, Any], metadata: Mapping[str, str]
         "pose_detected": pose_detected,
         "provider": str(metadata["provider"]).strip(),
         "model_version": str(metadata["model_version"]).strip(),
-        "coordinate_space": str(metadata["coordinate_space"]).strip(),
+        "coordinate_space": coordinate_space,
         "units": str(metadata["units"]).strip(),
         "landmark_schema": str(metadata["landmark_schema"]).strip(),
         "landmarks": landmarks,
