@@ -163,6 +163,7 @@ def analyze_video(video_bytes, suffix, progress):
             minimum_landmark_coverage=1.0,
             min_visibility=0.5,
             require_visibility=True,
+            min_presence=0.5,
         )
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
