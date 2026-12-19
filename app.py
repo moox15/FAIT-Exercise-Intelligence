@@ -152,14 +152,6 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                         label, color = "NO POSE DETECTED", (80, 170, 240)
                     cv2.rectangle(frame, (0,0), (width,46), (20,27,43), -1)
                     cv2.putText(frame, label, (16,30), cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2, cv2.LINE_AA)
-                    phase_text = rep_state.get("phase", "unknown").upper()
-                    count_text = f"REPS: {rep_state.get('rep_count', 0)} | PHASE: {phase_text}"
-                    cv2.rectangle(frame, (0,46), (width,86), (20,27,43), -1)
-                    cv2.putText(frame, count_text, (16,73), cv2.FONT_HERSHEY_SIMPLEX, .62,
-                                (90,235,190), 2, cv2.LINE_AA)
-                    if rep_state.get("event") == "rep_completed":
-                        cv2.putText(frame, "REP COMPLETED", (max(16,width-250), 73),
-                                    cv2.FONT_HERSHEY_SIMPLEX, .58, (90,235,190), 2, cv2.LINE_AA)
                     writer.write(frame)
                     if total > 0 and frame_index % 3 == 0: progress(min(frame_index / total, 1.0))
         finally:
@@ -197,6 +189,39 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
             quality_report.setdefault("issues", []).extend(
                 "camera_" + issue for issue in camera_report["issues"]
             )
+        # Add trainee rep/phase overlays only after the complete session-level
+        # quality gate passes. A failed session keeps the skeleton export only.
+        if quality_report.get("status") == "stream_usable_for_measurements":
+            measured_output = Path(temp) / "annotated_with_metrics.mp4"
+            metric_cap = cv2.VideoCapture(str(output))
+            metric_writer = cv2.VideoWriter(
+                str(measured_output), cv2.VideoWriter_fourcc(*"mp4v"),
+                fps, (width, height)
+            )
+            if metric_cap.isOpened() and metric_writer.isOpened():
+                metric_index = 0
+                while True:
+                    ok, metric_frame = metric_cap.read()
+                    if not ok:
+                        break
+                    state = records[metric_index].get("rep_tracking", {}) if metric_index < len(records) else {}
+                    phase_text = str(state.get("phase", "unknown")).upper()
+                    count_text = f"REPS: {state.get('rep_count', 0)} | PHASE: {phase_text}"
+                    cv2.rectangle(metric_frame, (0,46), (width,86), (20,27,43), -1)
+                    cv2.putText(metric_frame, count_text, (16,73),
+                                cv2.FONT_HERSHEY_SIMPLEX, .62,
+                                (90,235,190), 2, cv2.LINE_AA)
+                    if state.get("event") == "rep_completed":
+                        cv2.putText(metric_frame, "REP COMPLETED",
+                                    (max(16,width-250), 73),
+                                    cv2.FONT_HERSHEY_SIMPLEX, .58,
+                                    (90,235,190), 2, cv2.LINE_AA)
+                    metric_writer.write(metric_frame)
+                    metric_index += 1
+            metric_cap.release()
+            metric_writer.release()
+            if measured_output.is_file() and measured_output.stat().st_size > 0:
+                measured_output.replace(output)
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
                 frame_index, detected, rep_summaries, quality_report)
