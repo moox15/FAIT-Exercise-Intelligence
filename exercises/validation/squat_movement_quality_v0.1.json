@@ -1,0 +1,66 @@
+{
+  "protocol_id": "squat_movement_quality_validation",
+  "protocol_version": "0.1.0-draft",
+  "exercise_id": "bodyweight_squat",
+  "status": "research_only_not_approved_for_assessment",
+  "purpose": "Define evidence and validation requirements before any squat movement-quality indicator can be considered for human review.",
+  "supported_camera_views": {
+    "initial_candidate": ["side"],
+    "status": "not_empirically_validated"
+  },
+  "candidate_indicators": [
+    {
+      "indicator_id": "knee_angle_trajectory",
+      "description": "Descriptive left/right knee-angle time series across manually annotated phases.",
+      "required_features": ["left_knee_angle", "right_knee_angle"],
+      "status": "measurement_only",
+      "form_judgment_enabled": false
+    },
+    {
+      "indicator_id": "hip_angle_trajectory",
+      "description": "Descriptive left/right hip-angle time series across manually annotated phases.",
+      "required_features": ["left_hip_angle", "right_hip_angle"],
+      "status": "measurement_only",
+      "form_judgment_enabled": false
+    },
+    {
+      "indicator_id": "bilateral_angle_difference",
+      "description": "Descriptive bilateral angle differences when both sides are valid.",
+      "required_features": ["knee_asymmetry", "hip_asymmetry"],
+      "status": "measurement_only",
+      "form_judgment_enabled": false
+    },
+    {
+      "indicator_id": "rep_phase_timing",
+      "description": "Observed duration of manually reviewed descent, transition, and ascent intervals.",
+      "required_features": ["phase_durations"],
+      "status": "measurement_only",
+      "form_judgment_enabled": false
+    }
+  ],
+  "annotation_requirements": {
+    "independent_reviewers_minimum": 2,
+    "adjudication_required_for_disagreement": true,
+    "participant_split_required": true,
+    "split_unit": "participant",
+    "holdout_test_set_required": true,
+    "annotator_ids": "pseudonymous",
+    "video_storage": "restricted_storage_outside_public_repository"
+  },
+  "validation_requirements": [
+    "Versioned exercise and annotation protocol",
+    "Independent reviewer agreement and adjudication report",
+    "Participant-independent development, validation, and untouched test splits",
+    "Per-camera-view and per-condition metrics",
+    "Feature error against a suitable reference method where applicable",
+    "Abstention rate and false-feedback analysis",
+    "Qualified expert review for any proposed coaching interpretation",
+    "Explicit release approval"
+  ],
+  "release_policy": {
+    "automated_form_feedback": false,
+    "aggregate_form_score": false,
+    "safety_gate_override": false,
+    "insufficient_evidence_behavior": "cannot_assess"
+  }
+}
