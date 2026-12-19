@@ -223,3 +223,8 @@ The Streamlit prototype asks the operator to declare the recording view. The cur
 The upload-analysis screen now presents experimental completed-rep count, source-video duration, current squat phase, per-rep duration, and average rep duration when the session quality gate passes. The annotated export overlays the count and phase only when the full session-level quality gate passes. A compact generated WAV cue sequence provides a high beep for a completed state-machine cycle and a different double beep for tracking interruptions. These sounds are post-analysis playback, not live workout cues. They do not indicate correct/incorrect form. See [Trainee Feedback Dashboard](docs/TRAINEE_FEEDBACK_DASHBOARD.md).
 
 Corrective posture feedback and form verdicts remain disabled because the squat definition is draft and not scientifically validated. The current app is still upload-based; live webcam processing and real-time audio delivery are not implemented.
+
+
+## Arabic-first trainee interface
+
+The trainee-facing Streamlit UI is Arabic-only for visible labels and right-to-left layout. Exercise names, camera options, quality warnings, metrics, tables, and download actions are displayed in Arabic. The annotated MP4 uses Arabic status, rep-count, and movement-phase overlays through Pillow and an Arabic-capable system font. See [Arabic Interface Requirements](docs/ARABIC_INTERFACE.md).
