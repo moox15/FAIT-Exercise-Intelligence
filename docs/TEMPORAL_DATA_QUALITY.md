@@ -54,3 +54,20 @@ eligibility gate, or evidence requirements. A usable stream does not establish
 that landmarks are anatomically equivalent, visible enough for a particular
 joint, or accurate enough for a particular exercise. Keep original source
 records and provenance; use this report as a diagnostic artifact only.
+
+
+## In-app integration
+
+The Streamlit video workflow builds a minimal canonical quality record for each
+processed frame using the named MediaPipe world landmarks used by the
+kinematics path. Frames without usable world landmarks are marked unavailable
+for measurement quality even if image-space pose points were drawn. The full
+session is audited after processing.
+
+When the result is not `stream_usable_for_measurements`, the UI suppresses
+rep-count output, repetition summaries, and joint-angle displays for that
+session. The annotated video and original landmark JSONL remain available for
+inspection. A separate JSON report is downloadable. This session-level gate
+does not rewrite the JSONL, alter the independent safety gate, or validate
+exercise form. The current app timestamp generation still uses a constant-FPS
+timeline; variable-frame-rate support requires timestamp-aware decoding.
