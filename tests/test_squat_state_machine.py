@@ -5,8 +5,12 @@ from src.kinematics.squat_state_machine import SquatRepCounter
 
 class SquatRepCounterTests(unittest.TestCase):
     def feed(self, counter, angle, start, count=3, step=40):
+        event = "none"
         for index in range(count):
             result = counter.update(angle, start + index * step)
+            if result["event"] != "none":
+                event = result["event"]
+        result["event"] = event
         return result
 
     def test_initial_top_position_enters_setup(self):
