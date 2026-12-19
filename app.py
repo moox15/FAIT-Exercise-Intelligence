@@ -22,6 +22,7 @@ from src.validation.camera_view import audit_camera_view
 from src.validation.session_pipeline import build_session_validation_report
 from src.feedback.session_feedback import build_session_feedback, build_feedback_audio
 from src.dataset.assessment_dataset import build_dataset_bundle, assessment_stub
+from src.validation.squat_assessment_report import build_squat_assessment_report
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
@@ -584,7 +585,12 @@ if analyze and uploaded is not None:
                 "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
                 "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state,
                 "rep_summaries":rep_summaries,"attempt_summaries":attempt_summaries,"quality_report":quality_report,
-                "exercise_id":selected.get("id", "bodyweight_squat"),"camera_view":camera_view_label}
+                "exercise_id":selected.get("id", "bodyweight_squat"),"camera_view":camera_view_label,
+                "assessment_report":build_squat_assessment_report(
+                    rep_summaries=rep_summaries,
+                    quality_status=quality_report.get("session_validation", {}).get("status", "unknown"),
+                    source="uploaded_video",
+                )}
         except Exception as exc:
             st.error("تعذّر تحليل الفيديو. تأكد من صيغة الملف وسلامته ثم حاول مرة أخرى.")
             with st.expander("تفاصيل تقنية للمراجعة"):
@@ -594,6 +600,25 @@ result = st.session_state.get("analysis")
 if result:
     st.markdown("---")
     st.markdown("## 📊 نتيجة الجلسة")
+    assessment = result.get("assessment_report") or build_squat_assessment_report(
+        rep_summaries=result.get("rep_summaries", []),
+        quality_status=result.get("quality_report", {}).get("session_validation", {}).get("status", "unknown"),
+        source="uploaded_video",
+    )
+    st.markdown("### 🧠 تقييم صحة الأداء")
+    st.warning("**" + assessment["overall_label_ar"] + "**")
+    st.write(assessment["summary_ar"])
+    assess_cols = st.columns(3)
+    assess_cols[0].metric("العدات التي تم تحليلها", assessment["completed_rep_count"])
+    assess_cols[1].metric("عدات أمكن تقييمها", 0)
+    assess_cols[2].metric("حالة النموذج", "غير معتمد")
+    st.caption(assessment["next_step_ar"])
+    if assessment["rep_results"]:
+        st.dataframe([{
+            "العدة": item["rep_number"],
+            "حكم FAIT": item["label_ar"],
+            "السبب": "لا يوجد نموذج سكوات معتمد حتى الآن",
+        } for item in assessment["rep_results"]], use_container_width=True, hide_index=True)
     a,b,c = st.columns(3)
     ratio = 100 * result["detected"] / result["frames"] if result["frames"] else 0
     a.markdown(f'<div class="metric"><small>إجمالي الإطارات</small><strong>{result["frames"]:,}</strong></div>', unsafe_allow_html=True)
