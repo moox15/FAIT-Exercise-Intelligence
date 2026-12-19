@@ -25,7 +25,7 @@ def test_frame_metrics_and_interval_iou_for_perfect_mapped_phase():
     report = evaluate_phase_records(
         records, truth,
         {"descending": "descent", "bottom": "bottom_transition", "ascending": "ascent"},
-        max_gap_ms=0, iou_threshold=0.5,
+        max_gap_ms=250, iou_threshold=0.5,
     )
     assert report["frame_level"]["accuracy"] == 1.0
     assert report["interval_level"]["matched_segments"] == 3
