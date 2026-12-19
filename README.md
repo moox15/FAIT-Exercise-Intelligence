@@ -238,3 +238,15 @@ The video workflow combines the temporal pose-stream audit and camera/framing au
 ## Live camera mode
 
 Run `streamlit run app.py`, allow webcam access in your browser, and use the **Live Camera** section. The live prototype currently supports a declared side view for experimental squat repetition tracking. It processes frames locally when the Streamlit server is running on your own computer and does not record the live stream. See [the live camera guide](docs/LIVE_CAMERA_MODE.md) for setup and limitations.
+
+
+## Automatic pose dataset export (initial foundation)
+
+Uploaded-video analysis now preserves all 33 MediaPipe image landmarks and all available
+33 MediaPipe world landmarks per detected frame. The UI can package the session as a
+ZIP containing JSONL frame records, image-landmark CSV, world-landmark CSV, and
+provenance/quality metadata. See [the dataset export and assessment boundary](docs/AUTOMATIC_POSE_DATASET.md).
+
+**Important:** the automatic exercise-quality classifier is not trained or validated
+yet. Until that release gate is met, FAIT returns `cannot_assess` and does not
+invent correct/incorrect labels or feed its own predictions back as ground truth.
