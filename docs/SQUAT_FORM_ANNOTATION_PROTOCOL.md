@@ -9,8 +9,12 @@ be used as a label.
 
 ## Unit of annotation
 
-One record represents one repetition clip from one pseudonymous session. Store the
-original video in restricted, consent-controlled storage. Do not commit participant
+One record represents one repetition clip from one pseudonymous session. Each record
+must include `participant_id`, a manually assigned participant-level `split`
+(`train`, `validation`, or `test`), `rep_start_timestamp_ms`, and
+`rep_end_timestamp_ms`. Evidence timestamps must fall inside these rep bounds.
+Store the original video in restricted, consent-controlled storage. Never split
+repetitions from one participant across different splits. Do not commit participant
 videos, faces, names, contact details, or identity keys to this repository.
 
 ## Overall labels
@@ -61,9 +65,20 @@ Do not aggregate indicators into a score in this draft.
 ## Machine-readable record
 
 See `data/annotations/squat_form_review_template.json`. The helper
-`src/dataset/annotation_review.py` checks required provenance and adjudication
-fields. It only sets `training_eligible=true` when the metadata gate passes. It
-does not validate the label's truth.
+`src/dataset/annotation_review.py` checks required provenance, participant split,
+rep bounds, evidence timestamps, and adjudication fields. It excludes
+`cannot_assess` from binary training eligibility. It does not validate the label's
+truth.
+
+After collecting reviewed JSONL records, run:
+
+```bash
+python scripts/prepare_squat_form_dataset.py --input data/private_annotations/squat_reviews.jsonl --output outputs/squat_train_index.jsonl --report outputs/squat_train_index_audit.json
+```
+
+The script exports only records passing the metadata gate and blocks the entire
+export if a participant appears in more than one split. It does not train a model.
+Keep the private input and original videos outside the public repository.
 
 ## Release gate
 
