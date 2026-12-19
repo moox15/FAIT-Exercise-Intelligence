@@ -69,3 +69,35 @@ def test_sparse_mapping_reports_unmapped_source_indices():
         coordinate_space="pixel", source_schema="custom_sparse_v1",
     )
     assert result["mapping_report"]["unmapped_source_indices"] == [7]
+
+def test_provider_adapter_rejects_non_finite_coordinates():
+    source = [make_landmark(float(i)) for i in range(33)]
+    source[25]["x"] = float("nan")
+    try:
+        mediapipe_pose_33_to_fait(source, coordinate_space="mediapipe_world")
+    except ValueError as exc:
+        assert "non-finite coordinate" in str(exc)
+    else:
+        raise AssertionError("expected non-finite coordinate rejection")
+
+
+def test_provider_adapter_rejects_out_of_range_visibility():
+    source = [make_landmark(float(i)) for i in range(33)]
+    source[25]["visibility"] = 1.2
+    try:
+        mediapipe_pose_33_to_fait(source, coordinate_space="mediapipe_world")
+    except ValueError as exc:
+        assert "visibility" in str(exc) and "[0, 1]" in str(exc)
+    else:
+        raise AssertionError("expected invalid visibility rejection")
+
+
+def test_provider_adapter_rejects_non_numeric_presence():
+    source = [make_landmark(float(i)) for i in range(33)]
+    source[25]["presence"] = "unknown"
+    try:
+        mediapipe_pose_33_to_fait(source, coordinate_space="mediapipe_world")
+    except ValueError as exc:
+        assert "presence" in str(exc)
+    else:
+        raise AssertionError("expected invalid presence rejection")
