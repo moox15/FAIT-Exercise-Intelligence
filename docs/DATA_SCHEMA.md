@@ -143,3 +143,18 @@ rep-start and rep-completion boundaries. They include duration, observed phase
 durations, per-joint observed range of motion, and bilateral angle-difference
 summaries. Do not infer a completed repetition from an incomplete or aborted
 cycle. See [the feature engine protocol](BIOMECHANICAL_FEATURES.md).
+
+
+## 7. Video analysis JSONL schema v0.4
+
+The Streamlit analysis export uses schema version `0.4`. When a pose is
+detected, each frame may include `kinematics`, `biomechanical_features`, and
+`rep_tracking`. When no pose is detected, `pose_detected` is false and the
+biomechanical feature values are explicitly invalid rather than interpolated.
+The timestamp is derived from frame index and reported constant FPS; it is not
+a reliable presentation timestamp for variable-frame-rate media.
+
+Rep summaries are currently generated in the UI session when the experimental
+state machine emits `rep_completed`. The summary is a derived view, not
+ground-truth annotation. Use manual annotations and independent review for
+evaluation.
