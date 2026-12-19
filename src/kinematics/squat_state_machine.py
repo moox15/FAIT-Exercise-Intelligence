@@ -1,4 +1,4 @@
-"""Experimental squat phase and repetition state machine, version 0.3."""
+"""Experimental squat phase and repetition state machine, version 0.4."""
 from __future__ import annotations
 
 from collections import deque
@@ -79,7 +79,7 @@ class SquatRepCounter:
             "smoothed_knee_angle_degrees": angle,
             "event": event,
             "method": "bilateral_knee_angle_temporal_state_machine",
-            "state_machine_version": "0.3",
+            "state_machine_version": "0.4",
             "assessment_status": "experimental_rep_tracking_not_form_assessment",
             "attempts": [dict(item) for item in self.attempts],
             "active_attempt": dict(self.active_attempt) if self.active_attempt else None,
