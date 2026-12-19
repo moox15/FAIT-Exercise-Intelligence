@@ -316,6 +316,15 @@ code,pre{direction:ltr;text-align:left}
 .metric{padding:16px 18px;border-radius:15px;background:#14243a;border:1px solid #263e5d}
 .metric small{color:#9db0c9}.metric strong{display:block;color:#71e4b6;font-size:27px;margin-top:4px}
 .note{color:#9fb0c7;font-size:13px}
+.live-shell{padding:22px;border:1px solid #294361;border-radius:22px;background:linear-gradient(145deg,rgba(19,37,60,.98),rgba(10,19,33,.98));margin:12px 0 22px}
+.live-kicker{color:#6ee7b7;font-size:12px;font-weight:800;letter-spacing:1px}
+.live-title{color:#f4f8ff;font-size:25px;font-weight:800;margin:2px 0 6px}
+.live-subtitle{color:#aebdd2;font-size:14px;margin-bottom:16px}
+.live-status{padding:14px 16px;border:1px solid #31506e;border-radius:14px;background:#12243a;color:#eaf2ff;margin:10px 0}
+.live-status strong{color:#75e7ba}
+.live-hint{padding:12px 14px;border-radius:12px;background:rgba(43,69,99,.35);color:#c2d2e6;font-size:13px}
+[data-testid="stMetric"]{background:#12243a;border:1px solid #2a4563;padding:14px;border-radius:14px}
+[data-testid="stMetricValue"]{color:#78e8bc}
 div.stButton>button{background:linear-gradient(90deg,#19a978,#28c99a);color:#061b18;border:0;border-radius:12px;font-weight:800;min-height:48px}
 [data-testid="stFileUploader"]{background:#111d2f;border:1px dashed #3b5678;border-radius:16px;padding:10px}
 </style>
@@ -329,72 +338,43 @@ st.markdown("""
 </div>""", unsafe_allow_html=True)
 
 
-st.markdown("## 📷 تحليل مباشر بالكاميرا")
-st.markdown(
-    '<div class="panel" dir="rtl"><b>Live Camera</b><br>'
-    'افتح كاميرا الجهاز وشاهد الهيكل الحركي وعدّ السكوات أثناء الحركة. '
-    'المعالجة محلية عند تشغيل التطبيق على نفس اللابتوب، ولا يتم حفظ الفيديو.</div>',
-    unsafe_allow_html=True,
-)
-live_view = st.selectbox(
-    "زاوية التصوير لوضع اللايف",
-    ["side", "front", "oblique", "unknown"],
-    format_func=lambda value: {
-        "side": "جانبي", "front": "أمامي",
-        "oblique": "مائل", "unknown": "غير معروف",
-    }[value],
-    key="live_camera_view",
-)
+st.markdown("""
+<div class="live-shell" dir="rtl">
+  <div class="live-kicker">FAIT LIVE COACH · BETA</div>
+  <div class="live-title">تدريب مباشر أمام الكاميرا</div>
+  <div class="live-subtitle">شوف جسمك والهيكل الحركي فوقه لحظة بلحظة، وتابع العدّ ومرحلة الحركة وجودة التتبّع.</div>
+  <div class="live-hint">أفضل إعداد: كاميرا ثابتة بزاوية جانبية، الجسم كامل ظاهر من الرأس للقدم، وإضاءة واضحة.</div>
+</div>
+""", unsafe_allow_html=True)
+live_view = st.selectbox("زاوية التصوير", ["side", "front", "oblique", "unknown"], format_func=lambda value: {"side": "جانبي — الوضع التجريبي للسكوات", "front": "أمامي", "oblique": "مائل", "unknown": "غير معروف"}[value], key="live_camera_view")
 if not MODEL_PATH.is_file():
     st.warning("ملف MediaPipe غير موجود. نفّذ: python scripts/download_pose_model.py")
 else:
-    from streamlit_webrtc import (
-        RTCConfiguration,
-        WebRtcMode,
-        webrtc_streamer,
-    )
+    from streamlit_webrtc import RTCConfiguration, WebRtcMode, webrtc_streamer
     from src.live_camera import LiveSquatProcessor
-
-    live_ctx = webrtc_streamer(
-        key="fait_live_squat_camera",
-        mode=WebRtcMode.SENDRECV,
-        video_processor_factory=lambda: LiveSquatProcessor(
-            str(MODEL_PATH), declared_view=live_view
-        ),
-        media_stream_constraints={"video": True, "audio": False},
-        rtc_configuration=RTCConfiguration({
-            "iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]
-        }),
-        async_processing=True,
-    )
-
+    live_ctx = webrtc_streamer(key="fait_live_squat_camera", mode=WebRtcMode.SENDRECV, video_processor_factory=lambda: LiveSquatProcessor(str(MODEL_PATH), declared_view=live_view), media_stream_constraints={"video": True, "audio": False}, rtc_configuration=RTCConfiguration({"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]}), async_processing=True)
     @st.fragment(run_every="500ms")
     def render_live_metrics():
         processor = live_ctx.video_processor
         if processor is None:
             st.info("اضغط Start لفتح الكاميرا، واسمح للمتصفح باستخدامها.")
+            st.caption("هتظهر صورتك داخل نافذة الكاميرا، والهيكل الحركي هيتحرك فوق جسمك مباشرة.")
             return
         snapshot = processor.snapshot()
-        metric_cols = st.columns(3)
-        metric_cols[0].metric("العدات التجريبية", snapshot["rep_count"])
-        metric_cols[1].metric("مرحلة الحركة", snapshot["phase_ar"])
+        status_col, count_col, phase_col = st.columns([1.5, 1, 1])
+        with status_col:
+            st.markdown(f'<div class="live-status"><strong>حالة التتبّع</strong><br>{snapshot["status"]}</div>', unsafe_allow_html=True)
+        count_col.metric("العدات التجريبية", snapshot["rep_count"])
+        phase_col.metric("مرحلة الحركة", snapshot["phase_ar"])
         angle = snapshot.get("smoothed_knee_angle_degrees")
-        metric_cols[2].metric(
-            "متوسط زاوية الركبتين",
-            f"{angle:.1f}°" if angle is not None and snapshot["valid"] else "غير متاح",
-        )
-        st.caption(snapshot["status"])
-        st.caption(
-            f"إطارات تم تحليلها: {snapshot['processed_frames']} · "
-            f"إطارات تم رصد الجسم فيها: {snapshot['detected_frames']}"
-        )
-        st.warning(
-            "العدّ تجريبي فقط ولا يقيّم صحة الأداء. إذا لم تظهر نقاط الجسم بوضوح "
-            "أو لم تكن الزاوية جانبية، فلن يتم احتساب الحركة."
-        )
-
+        angle_col, detected_col, processed_col = st.columns(3)
+        angle_col.metric("متوسط زاوية الركبتين", f"{angle:.1f}°" if angle is not None and snapshot["valid"] else "—")
+        detected_col.metric("إطارات تم رصد الجسم فيها", snapshot["detected_frames"])
+        processed_col.metric("إجمالي الإطارات", snapshot["processed_frames"])
+        if snapshot.get("last_event_ar"): st.success(snapshot["last_event_ar"])
+        st.caption("الهيكل الحركي يوضح نقاط الجسم التي يرصدها النظام، وليس تقييمًا لصحة وضع المفاصل.")
+        st.warning("تنبيه: العدّ وتتبع المراحل تجريبيان. الواجهة لا تصدر حكم صح/غلط قبل اعتماد نموذج التقييم والتحقق منه.")
     render_live_metrics()
-
 st.markdown("---")
 
 left, right = st.columns([1.05,1.45], gap="large")
