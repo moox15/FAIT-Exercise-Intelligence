@@ -32,25 +32,37 @@ PHASE_LABELS_AR = {
 }
 
 
+def select_visible_squat_side(image_landmarks, *, minimum_visibility=0.5):
+    """Choose the clearer side-view chain; do not require the occluded far side."""
+    candidates = []
+    for side in ("left", "right"):
+        names = (f"{side}_shoulder", f"{side}_hip", f"{side}_knee", f"{side}_ankle")
+        points = [image_landmarks.get(name) for name in names]
+        if any(point is None for point in points):
+            continue
+        values = [point.get("visibility") for point in points]
+        if any(value is None for value in values):
+            continue
+        values = [float(value) for value in values]
+        if any(not 0.0 <= value <= 1.0 or value < minimum_visibility for value in values):
+            continue
+        if any(not (0.02 <= float(p["x"]) <= 0.98 and 0.02 <= float(p["y"]) <= 0.98)
+               for p in points):
+            continue
+        candidates.append((sum(values) / len(values), side))
+    return max(candidates)[1] if candidates else None
+
+
 def live_frame_quality(image_landmarks, *, width, height, declared_view):
-    """Fail-closed per-frame gate; not a scientific form or camera-view validator."""
+    """Fail-closed gate for one visible body chain, not a form-quality validator."""
     if declared_view != "side":
         return False, "هذا النموذج التجريبي يتطلب زاوية جانبية"
     if width <= 0 or height <= 0:
         return False, "أبعاد إطار الكاميرا غير صالحة"
-    for name in REQUIRED_IMAGE_LANDMARKS:
-        point = image_landmarks.get(name)
-        if not point:
-            return False, "بعض نقاط الجسم المطلوبة غير ظاهرة"
-        visibility = point.get("visibility")
-        if visibility is None or not 0.0 <= float(visibility) <= 1.0:
-            return False, "بيانات وضوح نقاط الجسم غير متاحة"
-        if float(visibility) < 0.5:
-            return False, "ابتعد قليلًا أو حسّن الإضاءة لإظهار الجسم"
-        x, y = float(point["x"]), float(point["y"])
-        if not (0.02 <= x <= 0.98 and 0.02 <= y <= 0.98):
-            return False, "اجعل الجسم كاملًا داخل إطار الكاميرا"
-    return True, "جودة الإطار مناسبة مبدئيًا"
+    side = select_visible_squat_side(image_landmarks)
+    if side is None:
+        return False, "أظهر جانبًا واحدًا كاملًا من الكتف حتى القدم، وحسّن الإضاءة"
+    return True, f"جودة الإطار مناسبة مبدئيًا — الجانب {side}"
 
 
 class LiveSquatProcessor(VideoProcessorBase):
@@ -61,6 +73,9 @@ class LiveSquatProcessor(VideoProcessorBase):
         self._declared_view = declared_view
         self._counter = SquatRepCounter()
         self._last_timestamp_ms = -1
+        self._active_side = None
+        self._last_event = "none"
+        self._event_sequence = 0
         self._status = "في انتظار تشغيل الكاميرا"
         self._rep_state = {
             "rep_count": 0,
@@ -68,6 +83,7 @@ class LiveSquatProcessor(VideoProcessorBase):
             "event": "none",
             "smoothed_knee_angle_degrees": None,
             "valid": False,
+            "active_side": None,
         }
         self._detected_frames = 0
         self._processed_frames = 0
@@ -89,6 +105,9 @@ class LiveSquatProcessor(VideoProcessorBase):
                 "status": self._status,
                 "detected_frames": self._detected_frames,
                 "processed_frames": self._processed_frames,
+                "active_side": self._active_side,
+                "event_sequence": self._event_sequence,
+                "last_event": self._last_event,
                 "phase_ar": PHASE_LABELS_AR.get(self._rep_state.get("phase"), "غير معروف"),
                 "assessment_status": "experimental_rep_tracking_not_form_assessment",
                 "last_event_ar": (
@@ -125,33 +144,35 @@ class LiveSquatProcessor(VideoProcessorBase):
                 ) if world_pose else {}
             )
             quality_ok, quality_message = live_frame_quality(
-                image_named,
-                width=width,
-                height=height,
+                image_named, width=width, height=height,
                 declared_view=self._declared_view,
             )
-            kinematics = extract_squat_kinematics(world_named)
-            angles = kinematics["angles"]
-            bilateral_valid = (
-                quality_ok
-                and angles["left_knee"]["valid"]
-                and angles["right_knee"]["valid"]
-            )
-            bilateral_mean = (
-                (angles["left_knee"]["value_degrees"]
-                 + angles["right_knee"]["value_degrees"]) / 2.0
-                if bilateral_valid else None
-            )
+            selected_side = select_visible_squat_side(image_named)
+            # Keep the chosen side stable; the far leg may be occluded in a side view.
+            if self._active_side and image_named.get(
+                f"{self._active_side}_knee", {}
+            ).get("visibility", 0) >= 0.5:
+                selected_side = self._active_side
+            elif selected_side:
+                self._active_side = selected_side
+            angle_key = f"{selected_side}_knee" if selected_side else None
+            knee_angle = None
+            angle_valid = False
+            if angle_key:
+                angle_item = extract_squat_kinematics(world_named)["angles"][angle_key]
+                angle_valid = bool(angle_item["valid"])
+                knee_angle = angle_item["value_degrees"] if angle_valid else None
+            tracking_valid = quality_ok and angle_valid
             rep_state = self._counter.update(
-                bilateral_mean, timestamp_ms, valid=bilateral_valid
+                knee_angle, timestamp_ms, valid=tracking_valid
             )
             if not quality_ok:
                 status = quality_message
-            elif not bilateral_valid:
-                status = "الجسم ظاهر، لكن قياس الركبتين غير مكتمل — ثبّت وضعك وحسّن الإضاءة"
+            elif not angle_valid:
+                status = "النقاط ظاهرة، لكن زاوية الركبة ثلاثية الأبعاد غير متاحة — ثبّت وضعك"
             else:
-                status = "التتبّع المباشر يعمل — الحركة مرصودة"
-            color = (70, 220, 150) if bilateral_valid else (80, 170, 240)
+                status = "التتبّع وقياس زاوية الركبة يعملان — العدّ تجريبي"
+            color = (70, 220, 150) if tracking_valid else (80, 170, 240)
             points = {}
             for index, landmark in enumerate(pose):
                 px, py = int(landmark.x * width), int(landmark.y * height)
@@ -169,6 +190,9 @@ class LiveSquatProcessor(VideoProcessorBase):
                 self._detected_frames += 1
                 self._rep_state = rep_state
                 self._status = status
+                self._last_event = rep_state.get("event", "none")
+                if self._last_event != "none":
+                    self._event_sequence += 1
                 self._processed_frames += 1
         else:
             rep_state = self._counter.update(None, timestamp_ms, valid=False)
