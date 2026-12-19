@@ -351,8 +351,8 @@ if result:
     a,b,c = st.columns(3)
     ratio = 100 * result["detected"] / result["frames"] if result["frames"] else 0
     a.markdown(f'<div class="metric"><small>إجمالي الفريمات</small><strong>{result["frames"]:,}</strong></div>', unsafe_allow_html=True)
-    b.markdown(f'<div class="metric"><small>فريمات ظهر فيها الجسم</small><strong>{result["detected"]:,}</strong></div>', unsafe_allow_html=True)
-    c.markdown(f'<div class="metric"><small>نسبة اكتشاف الـPose</small><strong>{ratio:.1f}%</strong></div>', unsafe_allow_html=True)
+    b.markdown(f'<div class="metric"><small>إطارات ظهر فيها الجسم</small><strong>{result["detected"]:,}</strong></div>', unsafe_allow_html=True)
+    c.markdown(f'<div class="metric"><small>نسبة اكتشاف وضع الجسم</small><strong>{ratio:.1f}%</strong></div>', unsafe_allow_html=True)
     quality_report = result.get("quality_report", {})
     quality_status = quality_report.get("status", "insufficient_data")
     st.markdown("### 🧪 فحص جودة بيانات الحركة")
@@ -375,27 +375,27 @@ if result:
         )
         if camera_quality.get("issues"):
             st.warning("ملاحظات الكاميرا: " + "، ".join(camera_quality["issues"]))
-        st.caption("اتجاه الكاميرا تصريح من المستخدم وليس تصنيفًا آليًا؛ فحص الإطار لا يثبت المعايرة أو صلاحية القياسات بيوميكانيكيًا.")
+        st.caption("اتجاه الكاميرا يحدده المستخدم ولا يكتشفه النظام تلقائيًا. وفحص الإطار لا يثبت معايرة الكاميرا أو صلاحية القياسات من الناحية الحركية.")
     confidence_quality = quality_report.get("confidence_quality", {})
     visibility_quality = confidence_quality.get("visibility", {})
     presence_quality = confidence_quality.get("presence", {})
     visibility_coverage = visibility_quality.get("mean_coverage_ratio")
     if visibility_coverage is not None:
         st.write(
-            "تغطية Visibility للنقاط المطلوبة:",
+            "نسبة ظهور النقاط المطلوبة:",
             f"{visibility_coverage * 100:.1f}%"
-            f" · ثقة منخفضة: {visibility_quality.get('low_confidence_count', 0)}"
+            f" · مستوى ثقة منخفض: {visibility_quality.get('low_confidence_count', 0)}"
             f" · قيمة مفقودة: {visibility_quality.get('missing_count', 0)}",
         )
     presence_coverage = presence_quality.get("mean_coverage_ratio")
     if presence_coverage is not None:
         st.write(
-            "تغطية Presence (عند توفرها):",
+            "نسبة توافر النقاط (عند توفرها):",
             f"{presence_coverage * 100:.1f}%"
             f" · ثقة منخفضة: {presence_quality.get('low_confidence_count', 0)}"
-            f" · قيمة مفقودة مطلوبة: {presence_quality.get('missing_count', 0)}",
+            f" · قيمة مطلوبة مفقودة: {presence_quality.get('missing_count', 0)}",
         )
-    st.caption("هذا فحص جودة بيانات فقط، وليس اعتماداً علمياً أو تقييماً لصحة الأداء.")
+    st.caption("هذا فحص لجودة البيانات فقط، وليس اعتمادًا علميًا أو حكمًا على صحة الأداء.")
 
     quality_usable = quality_status == "stream_usable_for_measurements"
     trainee_feedback = build_session_feedback(
@@ -405,18 +405,18 @@ if result:
     if quality_usable:
         dash_a, dash_b, dash_c, dash_d = st.columns(4)
         dash_a.metric("العدات المكتملة (تجريبي)", trainee_feedback["rep_count"])
-        dash_b.metric("زمن الفيديو", f'{trainee_feedback["video_duration_seconds"]:.1f} ثانية')
+        dash_b.metric("مدة الفيديو", f'{trainee_feedback["video_duration_seconds"]:.1f} ثانية')
         dash_c.metric("متوسط زمن العدة", (
             f'{trainee_feedback["average_rep_duration_seconds"]:.2f} ثانية'
             if trainee_feedback["average_rep_duration_seconds"] is not None else "—"
         ))
-        dash_d.metric("مرحلة الحركة", trainee_feedback["current_phase_ar"])
+        dash_d.metric("مرحلة التمرين", trainee_feedback["current_phase_ar"])
         st.caption("صوت التأكيد يعني أن عدّاد الحركة التجريبي اكتشف دورة كاملة فقط، وليس أن الأداء صحيح أو آمن.")
         if trainee_feedback["completed_rep_events"] or trainee_feedback["tracking_warning_events"]:
             st.audio(build_feedback_audio(trainee_feedback), format="audio/wav")
-            st.caption("المقطع الصوتي المولّد: نغمة عند اكتمال عدة، ونغمة مختلفة عند فقد التتبع. يُشغّل بعد انتهاء تحليل الفيديو، وليس أثناء تمرين حي.")
+            st.caption("المقطع الصوتي: نغمة عند اكتمال عدة، ونغمة مختلفة عند انقطاع التتبع. يُشغّل بعد انتهاء تحليل الفيديو وليس أثناء التمرين.")
         else:
-            st.info("لا توجد أحداث عدّ مكتملة أو انقطاعات تتبع لتوليد تنبيه صوتي.")
+            st.info("لا توجد عدات مكتملة أو انقطاعات تتبع لتوليد تنبيه صوتي.")
         if trainee_feedback["rep_durations_seconds"]:
             st.markdown("**زمن كل عدة مكتملة**")
             st.dataframe([
@@ -436,31 +436,37 @@ if result:
         rep_state = result.get("rep_state", {})
         st.markdown("### 🔁 تتبّع التكرارات (تجريبي)")
         rep_col, phase_col = st.columns(2)
-        rep_col.metric("التكرارات المكتملة", rep_state.get("rep_count", 0))
-        phase_col.metric("مرحلة الحركة", rep_state.get("phase", "غير متاح"))
+        rep_col.metric("العدات المكتملة", rep_state.get("rep_count", 0))
+        phase_col.metric("مرحلة التمرين", trainee_feedback["current_phase_ar"])
         st.caption("العدّ تجريبي ويعتمد على متوسط زاويتي الركبتين وحدود قابلة للضبط؛ لم يُعتمد بعد على فيديوهات مرجعية.")
         st.markdown("### 📈 ملخص القياسات لكل تكرار مكتمل")
         rep_summaries = result.get("rep_summaries", [])
         if rep_summaries:
             for index, summary in enumerate(rep_summaries, start=1):
-                with st.expander(f"التكرار {index} · {summary['duration_seconds']:.2f} ثانية"):
+                with st.expander(f"العدة {index} · {summary['duration_seconds']:.2f} ثانية"):
                     st.write("مدة الحركة:", f"{summary['duration_seconds']:.2f} ثانية")
-                    st.write("مدد المراحل (ms):", summary["phase_durations_ms"])
+                    st.write("مدة المراحل (مللي ثانية):", summary["phase_durations_ms"])
                     rom_rows = []
+                    joint_labels = {
+                        "left_knee": "الركبة اليسرى",
+                        "right_knee": "الركبة اليمنى",
+                        "left_hip": "الورك الأيسر",
+                        "right_hip": "الورك الأيمن",
+                    }
                     for joint, item in summary["range_of_motion"].items():
                         rom_rows.append({
-                            "المفصل": joint,
-                            "ROM (درجة)": (round(item["range_degrees"], 1)
+                            "المفصل": joint_labels.get(joint, "غير معروف"),
+                            "مدى الحركة (درجة)": (round(item["range_degrees"], 1)
                                           if item["valid"] else "غير كافٍ"),
-                            "العينات الصالحة": item["valid_sample_count"],
+                            "عدد العينات الصالحة": item["valid_sample_count"],
                         })
                     st.dataframe(rom_rows, use_container_width=True, hide_index=True)
                     knee_summary = summary["bilateral_asymmetry_summary"]["knee"]
                     hip_summary = summary["bilateral_asymmetry_summary"]["hip"]
-                    st.write("متوسط الفرق المطلق للركبتين:",
+                    st.write("متوسط الفرق بين الركبتين:",
                              f"{knee_summary['mean_absolute_difference_degrees']:.1f}°"
                              if knee_summary["valid"] else "غير متاح")
-                    st.write("متوسط الفرق المطلق للوركين:",
+                    st.write("متوسط الفرق بين الوركين:",
                              f"{hip_summary['mean_absolute_difference_degrees']:.1f}°"
                              if hip_summary["valid"] else "غير متاح")
         else:
@@ -473,7 +479,7 @@ if result:
     d1,d2,d3 = st.columns(3)
     d1.download_button("⬇️ تحميل الفيديو المحلّل",result["video"],
         file_name=f'{result["name"]}_pose.mp4',mime="video/mp4",use_container_width=True)
-    d2.download_button("⬇️ تحميل بيانات الـLandmarks",result["jsonl"],
+    d2.download_button("⬇️ تحميل بيانات نقاط الجسم",result["jsonl"],
         file_name=f'{result["name"]}_landmarks.jsonl',mime="application/x-ndjson",use_container_width=True)
     quality_json = json.dumps(quality_report, ensure_ascii=False, indent=2)
     d3.download_button("⬇️ تقرير جودة البيانات",quality_json,
@@ -489,14 +495,14 @@ if result:
             angle = latest[key]
             value = angle["value_degrees"]
             col.metric(label, f"{value:.1f}°" if angle["valid"] and value is not None else "غير متاح")
-        st.caption(f"عدد الإطارات التي احتوت على الزوايا الأربع الصالحة: {len(valid_kinematics)}. المعروض آخر Frame صالح.")
+        st.caption(f"عدد الإطارات التي احتوت على الزوايا الأربع الصالحة: {len(valid_kinematics)}. المعروض آخر إطار صالح.")
     elif quality_usable:
-        st.info("لم تتوفر World Landmarks بجودة كافية لحساب الزوايا. لن نخمن القيم.")
+        st.info("لم تتوفر نقاط الجسم ثلاثية الأبعاد بجودة كافية لحساب الزوايا. لن نخمن القيم.")
     else:
         st.info("لم نعرض زوايا المفاصل لأن فحص جودة البيانات طلب مراجعة هذه الجلسة.")
 
     st.caption("الزوايا قياسات هندسية أولية وليست تقييمًا لصحة الأداء أو توصية تدريبية أو طبية.")
-    st.caption("نسبة الاكتشاف تقيس ظهور الـPose في الفريمات فقط، وليست درجة جودة أداء التمرين أو تقييماً طبياً.")
+    st.caption("نسبة الاكتشاف تقيس ظهور نقاط الجسم في الإطارات فقط، وليست درجة لجودة أداء التمرين أو تقييمًا طبيًا.")
 
 st.markdown("---")
 st.markdown('<p style="text-align:center;color:#71849e;font-size:12px">FAIT • نموذج بحثي تجريبي • ليس أداة للتقييم الطبي</p>',unsafe_allow_html=True)
