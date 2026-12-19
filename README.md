@@ -192,3 +192,11 @@ when justified by source metadata or an explicit downstream requirement. The
 audit does not infer confirmed dropped frames, assume constant FPS for
 variable-frame-rate sources, interpolate, or certify exercise-specific
 measurement validity. See [the temporal data-quality guide](docs/TEMPORAL_DATA_QUALITY.md).
+
+
+The Streamlit video workflow also runs a session-level temporal quality audit
+using named MediaPipe world landmarks. When the audit requests review, the UI
+hides repetition counts, repetition summaries, and joint-angle displays for
+that session while retaining the annotated video and raw landmark export. The
+JSON quality report can be downloaded separately. This is a conservative
+engineering gate, not a scientific validation result.
