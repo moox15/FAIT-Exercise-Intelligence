@@ -1,36 +1,105 @@
 import unittest
+
 from src.kinematics.squat_state_machine import SquatRepCounter
 
+
 class SquatRepCounterTests(unittest.TestCase):
-    def feed(self,c,angle,start,count=3,step=40):
-        for i in range(count): result=c.update(angle,start+i*step)
+    def feed(self, counter, angle, start, count=3, step=40):
+        for index in range(count):
+            result = counter.update(angle, start + index * step)
         return result
-    def test_complete_cycle_counts_once(self):
-        c=SquatRepCounter(smoothing_window=1,min_rep_duration_ms=400)
-        self.feed(c,175,0); self.feed(c,140,120); self.feed(c,100,240)
-        self.feed(c,135,360); r=self.feed(c,175,520)
-        self.assertEqual(r["rep_count"],1); self.assertEqual(r["event"],"rep_completed")
-    def test_partial_cycle_not_counted(self):
-        c=SquatRepCounter(smoothing_window=1)
-        self.feed(c,175,0); self.feed(c,140,120); self.feed(c,100,240)
-        r=self.feed(c,135,360)
-        self.assertEqual(r["rep_count"],0); self.assertEqual(r["phase"],"ascending")
-    def test_invalid_frame_resets_cycle(self):
-        c=SquatRepCounter(smoothing_window=1)
-        self.feed(c,175,0); self.feed(c,140,120)
-        r=c.update(None,160,valid=False)
-        self.assertEqual(r["phase"],"waiting_for_top"); self.assertEqual(r["rep_count"],0)
-    def test_short_cycle_rejected(self):
-        c=SquatRepCounter(smoothing_window=1,min_rep_duration_ms=800)
-        self.feed(c,175,0); self.feed(c,140,100); self.feed(c,100,200)
-        self.feed(c,135,300); r=self.feed(c,175,400)
-        self.assertEqual(r["rep_count"],0); self.assertEqual(r["event"],"rep_rejected_too_short")
-    def test_long_gap_resets_cycle(self):
-        c=SquatRepCounter(smoothing_window=1,max_gap_ms=200)
-        self.feed(c,175,0); r=c.update(140,500)
-        self.assertEqual(r["phase"],"waiting_for_top"); self.assertEqual(r["rep_count"],0)
-    def test_non_monotonic_timestamp_invalid(self):
-        c=SquatRepCounter(smoothing_window=1); c.update(175,100)
-        r=c.update(140,100)
-        self.assertFalse(r["valid"]); self.assertEqual(r["event"],"invalid_timestamp")
-if __name__=="__main__": unittest.main()
+
+    def test_initial_top_position_enters_setup(self):
+        counter = SquatRepCounter(smoothing_window=1)
+        result = self.feed(counter, 175, 0)
+        self.assertEqual(result["phase"], "setup")
+        self.assertEqual(result["event"], "setup_position_detected")
+
+    def test_complete_cycle_counts_once_and_returns_to_top(self):
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        self.feed(counter, 100, 240)
+        self.feed(counter, 135, 360)
+        result = self.feed(counter, 175, 520)
+        self.assertEqual(result["rep_count"], 1)
+        self.assertEqual(result["event"], "rep_completed")
+        self.assertEqual(result["phase"], "return_to_top")
+
+    def test_waiting_at_top_does_not_increment_again(self):
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        self.feed(counter, 100, 240)
+        self.feed(counter, 135, 360)
+        self.feed(counter, 175, 520)
+        result = self.feed(counter, 175, 640)
+        self.assertEqual(result["rep_count"], 1)
+        self.assertEqual(result["phase"], "return_to_top")
+        self.assertEqual(result["event"], "none")
+
+    def test_second_rep_starts_from_return_to_top(self):
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        self.feed(counter, 100, 240)
+        self.feed(counter, 135, 360)
+        self.feed(counter, 175, 520)
+        result = self.feed(counter, 140, 640)
+        self.assertEqual(result["phase"], "descent")
+        self.assertEqual(result["event"], "descent_started")
+
+    def test_partial_cycle_is_not_counted(self):
+        counter = SquatRepCounter(smoothing_window=1)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        self.feed(counter, 100, 240)
+        result = self.feed(counter, 135, 360)
+        self.assertEqual(result["rep_count"], 0)
+        self.assertEqual(result["phase"], "ascent")
+
+    def test_invalid_frame_resets_to_waiting_for_top(self):
+        counter = SquatRepCounter(smoothing_window=1)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        result = counter.update(None, 160, valid=False)
+        self.assertEqual(result["phase"], "waiting_for_top")
+        self.assertEqual(result["rep_count"], 0)
+
+    def test_short_cycle_rejected_but_returns_to_top(self):
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=800)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 100)
+        self.feed(counter, 100, 200)
+        self.feed(counter, 135, 300)
+        result = self.feed(counter, 175, 400)
+        self.assertEqual(result["rep_count"], 0)
+        self.assertEqual(result["event"], "rep_rejected_too_short")
+        self.assertEqual(result["phase"], "return_to_top")
+
+    def test_aborted_descent_does_not_count(self):
+        counter = SquatRepCounter(smoothing_window=1)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        result = self.feed(counter, 175, 240)
+        self.assertEqual(result["rep_count"], 0)
+        self.assertEqual(result["event"], "descent_aborted")
+        self.assertEqual(result["phase"], "setup")
+
+    def test_long_gap_resets_in_progress_cycle(self):
+        counter = SquatRepCounter(smoothing_window=1, max_gap_ms=200)
+        self.feed(counter, 175, 0)
+        result = counter.update(140, 500)
+        self.assertEqual(result["phase"], "waiting_for_top")
+        self.assertEqual(result["rep_count"], 0)
+
+    def test_non_monotonic_timestamp_is_invalid(self):
+        counter = SquatRepCounter(smoothing_window=1)
+        counter.update(175, 100)
+        result = counter.update(140, 100)
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["event"], "invalid_timestamp")
+
+
+if __name__ == "__main__":
+    unittest.main()
