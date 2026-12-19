@@ -122,3 +122,14 @@ Add new exercise families only when their definitions, required views, data sour
 
 - [x] Reject malformed provider coordinates and out-of-range/non-finite visibility or presence values
 - [x] Display visibility and optional presence diagnostics in the Streamlit session report
+
+
+### Camera view and framing audit (v0.1)
+- [x] Require an explicit operator-declared camera view in the video workflow
+- [x] Add exercise-specific allowed-view check (side-view-only prototype for squat)
+- [x] Audit required image-space landmarks, visibility, and frame-edge proximity
+- [x] Gate measurement displays when camera/framing checks require review
+- [x] Export camera audit details in the session quality JSON
+- [ ] Verify the declared view against manually reviewed clips and camera setup metadata
+- [ ] Validate framing limits and view requirements on consented reference videos
+- [ ] Add calibrated camera geometry only if a validated measurement requires it
