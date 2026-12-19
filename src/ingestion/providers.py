@@ -39,7 +39,7 @@ def map_indexed_landmarks(
         raise ValueError("coordinate_space and source_schema must be explicit")
     names = list(index_to_name.values())
     indices = list(index_to_name.keys())
-    if any(not isinstance(index, int) or index < 0 for index in indices):
+    if any(isinstance(index, bool) or not isinstance(index, int) or index < 0 for index in indices):
         raise ValueError("source landmark indices must be non-negative integers")
     if len(set(indices)) != len(indices) or len(set(names)) != len(names):
         raise ValueError("source indices and target names must be unique")
@@ -48,6 +48,7 @@ def map_indexed_landmarks(
 
     mapped: list[dict[str, Any]] = []
     missing: list[str] = []
+    available_indices = set(landmarks.keys()) if isinstance(landmarks, Mapping) else set(range(len(landmarks)))
     for source_index, target_name in sorted(index_to_name.items()):
         try:
             item = landmarks[source_index]
@@ -79,8 +80,7 @@ def map_indexed_landmarks(
         if record:
             mapped.append(record)
 
-    available_count = len(landmarks)
-    mapped_indices = set(index_to_name).intersection(range(available_count))
+    mapped_indices = set(index_to_name).intersection(available_indices)
     return {
         "source_schema": source_schema,
         "coordinate_space": coordinate_space,
@@ -89,7 +89,7 @@ def map_indexed_landmarks(
             "configured_landmark_count": len(index_to_name),
             "mapped_landmark_count": len(mapped),
             "missing_landmarks": sorted(set(missing)),
-            "unmapped_source_indices": sorted(set(range(available_count)) - mapped_indices),
+            "unmapped_source_indices": sorted(available_indices - mapped_indices),
             "mapping_complete": not missing,
         },
     }
