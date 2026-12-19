@@ -48,8 +48,11 @@ def test_missing_phase_is_reported_as_unavailable():
 
 def test_context_outside_window_is_not_assigned_a_phase():
     report = analyze_rep_errors([frame(100, "descending", "rep_completed")],
-                                [100], context_window_ms=0)
-    assert report["per_event_diagnostics"][0]["phase_context"]["phase"] == "descending"
+                                [1000], context_window_ms=0)
+    missed = next(item for item in report["per_event_diagnostics"]
+                  if item["classification"] == "false_negative")
+    assert missed["phase_context"]["phase"] is None
+    assert missed["phase_context"]["within_context_window"] is False
 
 
 @pytest.mark.parametrize("tolerance,window", [(-1, 0), (0, -1)])
