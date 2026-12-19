@@ -1,0 +1,161 @@
+"""FAIT Exercise Intelligence — lightweight Arabic web UI."""
+from __future__ import annotations
+import json, tempfile, time
+from pathlib import Path
+import cv2
+import mediapipe as mp
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent
+MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
+POSE_CONNECTIONS = mp.tasks.vision.PoseLandmarksConnections.POSE_LANDMARKS
+
+def landmark_record(index, lm):
+    item = {"id": index, "x": float(lm.x), "y": float(lm.y), "z": float(lm.z)}
+    for key in ("visibility", "presence"):
+        value = getattr(lm, key, None)
+        if value is not None: item[key] = float(value)
+    return item
+
+def draw_pose(frame, landmarks):
+    h, w = frame.shape[:2]
+    points = {}
+    for i, lm in enumerate(landmarks):
+        x, y = int(lm.x * w), int(lm.y * h)
+        points[i] = (x, y)
+        visibility = getattr(lm, "visibility", 1.0)
+        if visibility is None or visibility >= 0.35:
+            cv2.circle(frame, (x, y), max(3, w // 320), (70, 220, 150), -1, cv2.LINE_AA)
+    for edge in POSE_CONNECTIONS:
+        a, b = int(edge.start), int(edge.end)
+        if a in points and b in points:
+            cv2.line(frame, points[a], points[b], (255, 190, 85), max(2, w // 640), cv2.LINE_AA)
+
+def analyze_video(video_bytes, suffix, progress):
+    with tempfile.TemporaryDirectory(prefix="fait_ui_") as temp:
+        source, output = Path(temp) / ("input" + suffix), Path(temp) / "annotated.mp4"
+        source.write_bytes(video_bytes)
+        cap = cv2.VideoCapture(str(source))
+        if not cap.isOpened(): raise RuntimeError("تعذّر فتح الفيديو. جرّب MP4 أو ملف فيديو آخر.")
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        if not fps or fps <= 0 or fps > 120: fps = 25.0
+        width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        if width <= 0 or height <= 0:
+            cap.release()
+            raise RuntimeError("أبعاد الفيديو غير صالحة.")
+        writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
+        if not writer.isOpened():
+            cap.release()
+            raise RuntimeError("تعذّر إنشاء الفيديو الناتج.")
+        records, detected, frame_index = [], 0, 0
+        start = time.perf_counter()
+        options = mp.tasks.vision.PoseLandmarkerOptions(
+            base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
+            running_mode=mp.tasks.vision.RunningMode.VIDEO, num_poses=1,
+            min_pose_detection_confidence=0.5, min_pose_presence_confidence=0.5,
+            min_tracking_confidence=0.5)
+        try:
+            with mp.tasks.vision.PoseLandmarker.create_from_options(options) as landmarker:
+                while True:
+                    ok, frame = cap.read()
+                    if not ok: break
+                    frame_index += 1
+                    timestamp_ms = max(int((time.perf_counter() - start) * 1000),
+                                       frame_index * max(1, int(1000 / fps)))
+                    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    result = landmarker.detect_for_video(
+                        mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), timestamp_ms)
+                    if result.pose_landmarks:
+                        pose = result.pose_landmarks[0]
+                        draw_pose(frame, pose)
+                        detected += 1
+                        records.append({"schema_version":"0.1","frame_index":frame_index,
+                            "timestamp_ms":timestamp_ms,"pose_provider":"mediapipe_pose_landmarker",
+                            "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
+                            "landmarks":[landmark_record(i, lm) for i, lm in enumerate(pose)]})
+                        label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
+                    else: label, color = "NO POSE DETECTED", (80, 170, 240)
+                    cv2.rectangle(frame, (0,0), (width,46), (20,27,43), -1)
+                    cv2.putText(frame, label, (16,30), cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2, cv2.LINE_AA)
+                    writer.write(frame)
+                    if total > 0 and frame_index % 3 == 0: progress(min(frame_index / total, 1.0))
+        finally:
+            cap.release()
+            writer.release()
+        return output.read_bytes(), "\n".join(json.dumps(r, separators=(",",":")) for r in records), frame_index, detected
+
+st.set_page_config(page_title="FAIT | Exercise Intelligence", page_icon="🏃", layout="wide")
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+html,body,[class*="css"]{font-family:'Cairo',sans-serif}
+.stApp{background:radial-gradient(circle at 85% 0%,#1b3151 0,#0b1220 38%,#080d18 100%);color:#edf3ff}
+.block-container{max-width:1180px;padding-top:2rem}
+.hero{padding:28px 32px;border:1px solid #263c5b;border-radius:22px;background:linear-gradient(120deg,rgba(24,47,77,.96),rgba(13,23,40,.96));margin-bottom:22px}
+.eyebrow{color:#69e0b0;font-size:13px;font-weight:800;letter-spacing:2px}
+.hero h1{color:#f4f8ff;font-size:34px;margin:5px 0 4px;font-weight:800}
+.hero p{color:#aebdd2;margin:0;font-size:15px}
+.panel{padding:20px;border-radius:18px;border:1px solid #26364e;background:rgba(17,29,47,.86)}
+.metric{padding:16px 18px;border-radius:15px;background:#14243a;border:1px solid #263e5d}
+.metric small{color:#9db0c9}.metric strong{display:block;color:#71e4b6;font-size:27px;margin-top:4px}
+.note{color:#9fb0c7;font-size:13px}
+div.stButton>button{background:linear-gradient(90deg,#19a978,#28c99a);color:#061b18;border:0;border-radius:12px;font-weight:800;min-height:48px}
+[data-testid="stFileUploader"]{background:#111d2f;border:1px dashed #3b5678;border-radius:16px;padding:10px}
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="hero" dir="rtl">
+<div class="eyebrow">FAIT • MOVEMENT INTELLIGENCE</div>
+<h1>خلّي حركتك أوضح 💪</h1>
+<p>ارفع فيديو التمرين وشوف MediaPipe وهو بيحدد وضع الجسم و33 نقطة حركة — دي أول خطوة لبناء مدرب ذكي.</p>
+</div>""", unsafe_allow_html=True)
+
+left, right = st.columns([1.05,1.45], gap="large")
+with left:
+    st.markdown('<div class="panel" dir="rtl">', unsafe_allow_html=True)
+    st.subheader("🎬 ابدأ تحليل فيديو")
+    uploaded = st.file_uploader("اختار فيديو من جهازك", type=["mp4","mov","avi","m4v"])
+    st.caption("يفضّل تصوير الجسم بالكامل، بإضاءة جيدة، والكاميرا ثابتة.")
+    analyze = st.button("ابدأ تحليل الحركة", use_container_width=True, disabled=uploaded is None)
+    st.markdown('<p class="note">النسخة الحالية بتعرض نقاط الجسم فقط، ولا تصنّف صحة أداء التمرين بعد.</p></div>', unsafe_allow_html=True)
+with right:
+    st.markdown('<div class="panel" dir="rtl">', unsafe_allow_html=True)
+    st.subheader("🧠 مراحل التحليل")
+    st.markdown("1. **Video Input** — قراءة الفيديو وتجهيز الفريمات.\n2. **Pose Estimation** — استخراج 33 نقطة من الجسم.\n3. **Landmark Validation** — حفظ النقاط المكتشفة.\n4. **Export** — فيديو عليه Skeleton وملف JSONL.")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+if analyze and uploaded is not None:
+    if not MODEL_PATH.is_file():
+        st.error("ملف الموديل مش موجود. شغّل الأمر: python scripts/download_pose_model.py")
+    else:
+        progress = st.progress(0, text="جاري تحليل الفيديو...")
+        try:
+            video_data, jsonl_data, frames, detected = analyze_video(
+                uploaded.getvalue(), Path(uploaded.name).suffix.lower() or ".mp4", progress.progress)
+            progress.progress(1.0, text="اكتمل التحليل")
+            st.session_state["analysis"] = {"video":video_data,"jsonl":jsonl_data,
+                "frames":frames,"detected":detected,"name":Path(uploaded.name).stem}
+        except Exception as exc: st.exception(exc)
+
+result = st.session_state.get("analysis")
+if result:
+    st.markdown("---")
+    st.markdown("## 📊 نتيجة الجلسة")
+    a,b,c = st.columns(3)
+    ratio = 100 * result["detected"] / result["frames"] if result["frames"] else 0
+    a.markdown(f'<div class="metric"><small>إجمالي الفريمات</small><strong>{result["frames"]:,}</strong></div>', unsafe_allow_html=True)
+    b.markdown(f'<div class="metric"><small>فريمات ظهر فيها الجسم</small><strong>{result["detected"]:,}</strong></div>', unsafe_allow_html=True)
+    c.markdown(f'<div class="metric"><small>نسبة اكتشاف الـPose</small><strong>{ratio:.1f}%</strong></div>', unsafe_allow_html=True)
+    st.markdown("### 🎥 الفيديو بعد إظهار نقاط الجسم")
+    st.video(result["video"])
+    d1,d2 = st.columns(2)
+    d1.download_button("⬇️ تحميل الفيديو المحلّل",result["video"],
+        file_name=f'{result["name"]}_pose.mp4',mime="video/mp4",use_container_width=True)
+    d2.download_button("⬇️ تحميل بيانات الـLandmarks",result["jsonl"],
+        file_name=f'{result["name"]}_landmarks.jsonl',mime="application/x-ndjson",use_container_width=True)
+    st.caption("نسبة الاكتشاف تقيس ظهور الـPose في الفريمات فقط، وليست درجة جودة أداء التمرين أو تقييماً طبياً.")
+
+st.markdown("---")
+st.markdown('<p style="text-align:center;color:#71849e;font-size:12px">FAIT Exercise Intelligence • Research Prototype • Not a medical assessment</p>',unsafe_allow_html=True)
