@@ -188,6 +188,7 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
         finally:
             cap.release()
             writer.release()
+        attempt_summaries = rep_counter.finalize(last_frame_timestamp_ms)
         quality_report = audit_pose_stream(
             quality_records,
             expected_landmarks=(
@@ -262,7 +263,7 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                 measured_output.replace(output)
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
-                frame_index, detected, rep_summaries, quality_report)
+                frame_index, detected, rep_summaries, attempt_summaries, quality_report)
 def quality_issue_ar(issue):
     labels = {
         "empty_stream": "لا توجد بيانات حركة في الفيديو.",
@@ -467,7 +468,7 @@ if analyze and uploaded is not None:
     else:
         progress = st.progress(0, text="جاري تحليل الفيديو...")
         try:
-            video_data, jsonl_data, frames, detected, rep_summaries, quality_report = analyze_video(
+            video_data, jsonl_data, frames, detected, rep_summaries, attempt_summaries, quality_report = analyze_video(
                 uploaded.getvalue(), Path(uploaded.name).suffix.lower() or ".mp4", progress.progress, camera_view_label)
             progress.progress(1.0, text="اكتمل التحليل")
             valid_kinematics = []
@@ -482,7 +483,7 @@ if analyze and uploaded is not None:
             st.session_state["analysis"] = {"video":video_data,"jsonl":jsonl_data,
                 "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
                 "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state,
-                "rep_summaries":rep_summaries,"quality_report":quality_report}
+                "rep_summaries":rep_summaries,"attempt_summaries":attempt_summaries,"quality_report":quality_report}
         except Exception as exc:
             st.error("تعذّر تحليل الفيديو. تأكد من صيغة الملف وسلامته ثم حاول مرة أخرى.")
             with st.expander("تفاصيل تقنية للمراجعة"):
@@ -586,6 +587,26 @@ if result:
         rep_col.metric("العدات المكتملة", rep_state.get("rep_count", 0))
         phase_col.metric("مرحلة التمرين", trainee_feedback["current_phase_ar"])
         st.caption("العدّ تجريبي ويعتمد على متوسط زاويتي الركبتين وحدود قابلة للضبط؛ لم يُعتمد بعد على فيديوهات مرجعية.")
+        st.markdown("### 🔎 تقرير محاولات الحركة")
+        attempts = result.get("attempt_summaries", [])
+        if attempts:
+            attempt_rows = []
+            status_labels = {"completed": "مكتملة", "incomplete": "غير مكتملة", "interrupted": "انقطع التتبع", "rejected": "مرفوضة"}
+            for attempt in attempts:
+                peak = attempt.get("maximum_ascent_angle_degrees")
+                minimum = attempt.get("minimum_knee_angle_degrees")
+                attempt_rows.append({
+                    "المحاولة": attempt.get("attempt_number"),
+                    "الحالة": status_labels.get(attempt.get("status"), "قيد المراجعة"),
+                    "أقل زاوية ركبة": f'{minimum:.1f}°' if minimum is not None else "—",
+                    "أعلى زاوية أثناء الصعود": f'{peak:.1f}°' if peak is not None else "—",
+                    "العودة لأسفل الحركة": attempt.get("bottom_return_count", 0),
+                    "السبب": attempt.get("reason", ""),
+                })
+            st.dataframe(attempt_rows, use_container_width=True, hide_index=True)
+            st.caption("هذا التقرير يشرح قرارات عدّاد الحركة التجريبي فقط، ولا يصنّف صحة الأداء.")
+        else:
+            st.info("لم تبدأ محاولة حركة مكتشفة في هذا الفيديو.")
         st.markdown("### 📈 ملخص القياسات لكل تكرار مكتمل")
         rep_summaries = result.get("rep_summaries", [])
         if rep_summaries:
