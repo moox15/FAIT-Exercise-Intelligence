@@ -45,3 +45,12 @@ included until its exact variant and topology are selected and verified.
 
 This adapter performs no biomechanical assessment and does not alter the FAIT
 safety gate or evidence-before-feedback policy.
+
+## Confidence and coordinate validation
+
+The provider adapters now reject non-finite coordinates and reject supplied
+visibility/presence values that are non-numeric, non-finite, or outside [0, 1].
+These are malformed source values, not merely missing landmarks, so the adapter
+raises an explicit error rather than silently dropping the confidence field.
+Absent confidence fields remain absent; downstream policy decides whether
+their absence is acceptable for a particular measurement.
