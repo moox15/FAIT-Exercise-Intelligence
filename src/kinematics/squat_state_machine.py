@@ -41,6 +41,7 @@ class SquatRepCounter:
         self.last_timestamp_ms = None
         self.attempts = []
         self.active_attempt = None
+        self.ascent_counted = False
 
     def _close_attempt(self, timestamp_ms, status, reason):
         if self.active_attempt is None:
@@ -67,6 +68,7 @@ class SquatRepCounter:
     def _reset_motion(self):
         self.phase = "waiting_for_top"
         self.rep_started_at_ms = None
+        self.ascent_counted = False
         self.window.clear()
 
     def _result(self, angle, event, valid):
@@ -151,6 +153,8 @@ class SquatRepCounter:
                     "bottom_return_count": 0,
                     "status": "in_progress",
                 }
+                self.rep_started_at_ms = timestamp
+                self.ascent_counted = False
                 event = "descent_started"
 
         elif self.phase == "descent":
@@ -166,31 +170,31 @@ class SquatRepCounter:
         elif self.phase == "bottom_transition":
             if smoothed >= self.ascent_start:
                 self.phase = "ascent"
-                event = "ascent_started"
-
-        elif self.phase == "ascent":
-            if smoothed <= self.bottom_angle:
-                self.phase = "bottom_transition"
-                if self.active_attempt is not None:
-                    self.active_attempt["bottom_return_count"] += 1
-                event = "returned_to_bottom"
-            elif smoothed >= self.top_angle:
                 duration = (
                     timestamp - self.rep_started_at_ms
                     if self.rep_started_at_ms is not None else 0
                 )
                 if duration >= self.min_rep_duration_ms:
                     self.rep_count += 1
+                    self.ascent_counted = True
                     event = "rep_completed"
                 else:
                     event = "rep_rejected_too_short"
+                # Count when upward movement begins, not only at the top angle.
+
+        elif self.phase == "ascent":
+            if smoothed <= self.bottom_angle:
+                self.phase = "bottom_transition"
+                if self.active_attempt is not None:
+                    self.active_attempt["bottom_return_count"] += 1
+                self.rep_started_at_ms = timestamp
+                self.ascent_counted = False
+                event = "returned_to_bottom"
+            elif smoothed >= self.top_angle:
                 self.phase = "return_to_top"
                 self._close_attempt(
-                    timestamp,
-                    "completed" if duration >= self.min_rep_duration_ms else "rejected",
-                    "اكتملت دورة الحركة وفق الحدود التجريبية الحالية"
-                    if duration >= self.min_rep_duration_ms
-                    else "المدة أقل من الحد الأدنى التجريبي",
+                    timestamp, "completed",
+                    "وصلت الحركة إلى حد العودة لوضع البداية بعد تسجيل الصعود",
                 )
                 self.rep_started_at_ms = None
 
