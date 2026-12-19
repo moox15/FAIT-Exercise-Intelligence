@@ -7,6 +7,8 @@ import numpy as np
 import mediapipe as mp
 import streamlit as st
 from PIL import Image, ImageDraw, ImageFont
+import arabic_reshaper
+from bidi.algorithm import get_display
 
 from src.pose.landmark_adapter import mediapipe_landmarks_to_named
 from src.kinematics.exercise_features import extract_squat_kinematics
@@ -64,10 +66,10 @@ def draw_arabic_text(frame, text, position, *, font_size=24, fill=(245, 248, 255
     image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
     draw = ImageDraw.Draw(image)
     x, y = position
-    try:
-        draw.text((x, y), text, font=font, fill=fill, anchor="ra", direction="rtl")
-    except (TypeError, ValueError):
-        draw.text((x, y), text, font=font, fill=fill, anchor="ra")
+    # Shape Arabic glyphs and apply the Unicode bidirectional algorithm before
+    # drawing. This avoids depending on Pillow's optional libraqm build.
+    display_text = get_display(arabic_reshaper.reshape(text))
+    draw.text((x, y), display_text, font=font, fill=fill, anchor="ra")
     return cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
 
 
