@@ -157,7 +157,8 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Gate experimental measurement displays on both component audits
 - [x] Keep form assessment disabled and preserve the independent safety boundary
 - [x] Display combined status and issue explanations in Arabic
-- [ ] Run the new pipeline tests and full regression suite in CI
+- [x] Run the new pipeline tests and full regression suite in CI (183 tests passed)
+- [x] Add and pass a Python syntax compilation check for the application, source modules, and scripts
 - [ ] Validate combined decisions against representative real videos and edge cases
 
 
@@ -167,4 +168,7 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Allow pending dataset-owner approval without an approval reference; require the reference only after approval
 - [x] Correct test fixtures so governance violations are not overwritten by fixture setup
 - [x] Treat adjudicated uncertainty as a completed review workflow while preserving the uncertainty record
-- [ ] Confirm the complete GitHub Actions suite passes after these corrections
+- [x] Confirm the complete GitHub Actions suite passes after these corrections
+
+
+**CI verification record (19 Dec 2026):** GitHub Actions run [50481821831](https://github.com/moox15/FAIT-Exercise-Intelligence/actions/runs/50481821831) completed successfully. Python syntax compilation passed and the full suite reported 183 passed. Real-video validation and visual inspection on the target Windows laptop remain outstanding.
