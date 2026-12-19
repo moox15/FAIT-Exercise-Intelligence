@@ -91,3 +91,12 @@ python scripts/analyze_rep_errors.py --predictions outputs/session_landmarks.jso
 ```
 
 The report classifies matched, extra, and missed rep events and attaches the nearest predicted phase snapshot as diagnostic context. Current ground-truth labels contain completion timestamps only, so phase context is not ground-truth phase evaluation. See [the error-analysis guide](docs/REP_ERROR_ANALYSIS.md).
+
+
+## Manually annotate movement phases
+
+```bash
+python scripts/annotate_phases.py --video data/videos/squat_001.mp4 --output data/annotations/squat_001_phases.csv --annotator-id reviewer_pseudo_01
+```
+
+Use keys 1-5 to select a phase, B/E to mark interval start/end, R for the next repetition, U to undo, and Q to save and quit. Use pseudonymous reviewer IDs and keep identifiable videos outside the public repository. See [the phase annotation guide](docs/PHASE_ANNOTATION.md).
