@@ -14,6 +14,7 @@ from src.kinematics.biomechanical_features import (
 )
 from src.kinematics.squat_state_machine import SquatRepCounter
 from src.ingestion.temporal_quality import audit_pose_stream, make_temporal_quality_record
+from src.validation.camera_view import audit_camera_view
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
@@ -40,7 +41,7 @@ def draw_pose(frame, landmarks):
         if a in points and b in points:
             cv2.line(frame, points[a], points[b], (255, 190, 85), max(2, w // 640), cv2.LINE_AA)
 
-def analyze_video(video_bytes, suffix, progress):
+def analyze_video(video_bytes, suffix, progress, declared_camera_view):
     with tempfile.TemporaryDirectory(prefix="fait_ui_") as temp:
         source, output = Path(temp) / ("input" + suffix), Path(temp) / "annotated.mp4"
         source.write_bytes(video_bytes)
@@ -57,7 +58,7 @@ def analyze_video(video_bytes, suffix, progress):
         if not writer.isOpened():
             cap.release()
             raise RuntimeError("تعذّر إنشاء الفيديو الناتج.")
-        records, quality_records, detected, frame_index = [], [], 0, 0
+        records, quality_records, camera_frames, detected, frame_index = [], [], [], 0, 0
         rep_counter = SquatRepCounter()
         rep_accumulator = SquatRepFeatureAccumulator()
         rep_summaries = []
@@ -82,6 +83,8 @@ def analyze_video(video_bytes, suffix, progress):
                         mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), timestamp_ms)
                     if result.pose_landmarks:
                         pose = result.pose_landmarks[0]
+                        camera_frames.append(mediapipe_landmarks_to_named(
+                            pose, coordinate_space="normalized_image"))
                         draw_pose(frame, pose)
                         detected += 1
                         world_pose = result.pose_world_landmarks[0] if result.pose_world_landmarks else None
@@ -127,6 +130,7 @@ def analyze_video(video_bytes, suffix, progress):
                             "rep_tracking":rep_state})
                         label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
                     else:
+                        camera_frames.append({})
                         quality_records.append(make_temporal_quality_record(
                             frame_index - 1, timestamp_ms, {}, pose_available=False))
                         rep_accumulator.abort()
@@ -165,6 +169,25 @@ def analyze_video(video_bytes, suffix, progress):
             require_visibility=True,
             min_presence=0.5,
         )
+        camera_report = audit_camera_view(
+            camera_frames,
+            declared_view=declared_camera_view,
+            allowed_views=("side",),
+            required_landmarks=(
+                "left_shoulder", "right_shoulder",
+                "left_hip", "right_hip",
+                "left_knee", "right_knee",
+                "left_ankle", "right_ankle",
+            ),
+            min_visibility=0.5,
+            minimum_in_frame_coverage=0.90,
+        )
+        quality_report["camera_view_quality"] = camera_report
+        if camera_report["status"] == "review_required":
+            quality_report["status"] = "review_required"
+            quality_report.setdefault("issues", []).extend(
+                "camera_" + issue for issue in camera_report["issues"]
+            )
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
                 frame_index, detected, rep_summaries, quality_report)
@@ -209,6 +232,16 @@ with left:
     )
     if not selected["supported_for_form_assessment"]:
         st.info("تعريف التمرين مبدئي وغير معتمد لتقييم صحة الأداء حتى الآن. هنستخدمه حالياً لاختيار سياق الجلسة وعرض الـPose فقط.")
+    camera_view_label = st.selectbox(
+        "زاوية الكاميرا",
+        ["side", "front", "oblique", "unknown"],
+        format_func=lambda value: {
+            "side": "جانبي (Side)", "front": "أمامي (Front)",
+            "oblique": "مائل (Oblique)", "unknown": "غير معروف",
+        }[value],
+        help="اختار الزاوية الفعلية للتصوير. النظام لا يتعرف على اتجاه الكاميرا تلقائيًا.",
+    )
+    st.caption("نسخة Squat الحالية تقبل التصريح بالزاوية الجانبية فقط كشرط تجريبي، ولم يتم اعتمادها علميًا بعد.")
     uploaded = st.file_uploader("اختار فيديو من جهازك", type=["mp4","mov","avi","m4v"])
     st.caption("يفضّل تصوير الجسم بالكامل، بإضاءة جيدة، والكاميرا ثابتة.")
     analyze = st.button("ابدأ تحليل الحركة", use_container_width=True, disabled=uploaded is None)
@@ -226,7 +259,7 @@ if analyze and uploaded is not None:
         progress = st.progress(0, text="جاري تحليل الفيديو...")
         try:
             video_data, jsonl_data, frames, detected, rep_summaries, quality_report = analyze_video(
-                uploaded.getvalue(), Path(uploaded.name).suffix.lower() or ".mp4", progress.progress)
+                uploaded.getvalue(), Path(uploaded.name).suffix.lower() or ".mp4", progress.progress, camera_view_label)
             progress.progress(1.0, text="اكتمل التحليل")
             valid_kinematics = []
             for line in jsonl_data.splitlines():
@@ -264,6 +297,17 @@ if result:
     quality_issues = quality_report.get("issues", [])
     if quality_issues:
         st.write("الأسباب المرصودة:", "، ".join(quality_issues))
+    camera_quality = quality_report.get("camera_view_quality", {})
+    if camera_quality:
+        st.markdown("#### 📷 فحص زاوية الكاميرا وتأطير الجسم")
+        st.write(
+            "الزاوية المعلنة:", camera_quality.get("declared_view"),
+            "· تغطية النقاط داخل الإطار:",
+            f"{camera_quality.get('in_frame_landmark_coverage', 0) * 100:.1f}%",
+        )
+        if camera_quality.get("issues"):
+            st.warning("ملاحظات الكاميرا: " + "، ".join(camera_quality["issues"]))
+        st.caption("اتجاه الكاميرا تصريح من المستخدم وليس تصنيفًا آليًا؛ فحص الإطار لا يثبت المعايرة أو صلاحية القياسات بيوميكانيكيًا.")
     confidence_quality = quality_report.get("confidence_quality", {})
     visibility_quality = confidence_quality.get("visibility", {})
     presence_quality = confidence_quality.get("presence", {})
