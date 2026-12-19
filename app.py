@@ -243,7 +243,7 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                     }
                     phase_text = phase_labels.get(state.get("phase"), "غير معروف")
                     count_text = f"العدات: {state.get('rep_count', 0)}  |  المرحلة: {phase_text}"
-                    cv2.rectangle(metric_frame, (0,46), (width,86), (20,27,43), -1)
+                    cv2.rectangle(metric_frame, (0,46), (width,116), (20,27,43), -1)
                     metric_frame = draw_arabic_text(metric_frame, count_text, (width - 16, 48), font_size=22, fill=(90,235,190))
                     if state.get("event") == "rep_completed":
                         metric_frame = draw_arabic_text(metric_frame, "اكتملت عدة", (width - 16, 84), font_size=20, fill=(90,235,190))
@@ -330,10 +330,9 @@ with left:
     selected = st.selectbox(
         "اختر التمرين الذي ستتدرب عليه",
         exercise_options,
-        format_func=lambda item: f'{item["display_name_ar"]} · {item["display_name_en"]}'
+        format_func=lambda item: item["display_name_ar"]
     )
     if not selected["supported_for_form_assessment"]:
-
         st.info("تعريف التمرين مبدئي وغير معتمد لتقييم صحة الأداء حتى الآن. هنستخدمه لاختيار سياق الجلسة وعرض نقاط الجسم فقط.")
     camera_view_label = st.selectbox(
         "زاوية الكاميرا",
