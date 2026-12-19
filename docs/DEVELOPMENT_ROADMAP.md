@@ -119,3 +119,6 @@ Add new exercise families only when their definitions, required views, data sour
 
 - [x] Add per-landmark visibility/presence quality checks with explicit thresholds and missing-confidence reporting
 - [ ] Validate confidence behavior against MediaPipe outputs and representative videos
+
+- [x] Reject malformed provider coordinates and out-of-range/non-finite visibility or presence values
+- [x] Display visibility and optional presence diagnostics in the Streamlit session report
