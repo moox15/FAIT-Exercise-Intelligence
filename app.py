@@ -17,6 +17,7 @@ from src.kinematics.biomechanical_features import (
 from src.kinematics.squat_state_machine import SquatRepCounter
 from src.ingestion.temporal_quality import audit_pose_stream, make_temporal_quality_record
 from src.validation.camera_view import audit_camera_view
+from src.validation.session_pipeline import build_session_validation_report
 from src.feedback.session_feedback import build_session_feedback, build_feedback_audio
 
 ROOT = Path(__file__).resolve().parent
@@ -212,14 +213,18 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
             minimum_in_frame_coverage=0.90,
         )
         quality_report["camera_view_quality"] = camera_report
-        if camera_report["status"] == "review_required":
+        session_validation = build_session_validation_report(
+            quality_report, camera_report
+        )
+        quality_report["session_validation"] = session_validation
+        # Preserve the existing temporal status contract for downstream UI
+        # while using the unified report as the authoritative measurement gate.
+        if session_validation["status"] == "review_required":
             quality_report["status"] = "review_required"
-            quality_report.setdefault("issues", []).extend(
-                "camera_" + issue for issue in camera_report["issues"]
-            )
-        # Add trainee rep/phase overlays only after the complete session-level
-        # quality gate passes. A failed session keeps the skeleton export only.
-        if quality_report.get("status") == "stream_usable_for_measurements":
+        elif session_validation["status"] == "insufficient_data":
+            quality_report["status"] = "insufficient_data"
+        # Add trainee rep/phase overlays only after both audits pass.
+        if session_validation["measurements_display_allowed"]:
             measured_output = Path(temp) / "annotated_with_metrics.mp4"
             metric_cap = cv2.VideoCapture(str(output))
             metric_writer = cv2.VideoWriter(
