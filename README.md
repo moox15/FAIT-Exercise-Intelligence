@@ -100,3 +100,14 @@ python scripts/annotate_phases.py --video data/videos/squat_001.mp4 --output dat
 ```
 
 Use keys 1-5 to select a phase, B/E to mark interval start/end, R for the next repetition, U to undo, and Q to save and quit. Use pseudonymous reviewer IDs and keep identifiable videos outside the public repository. See [the phase annotation guide](docs/PHASE_ANNOTATION.md).
+
+
+## Evaluate movement-phase detection
+
+Create a reviewed state-to-label mapping JSON, then run:
+
+```bash
+python scripts/evaluate_phase_detection.py --predictions outputs/session_landmarks.jsonl --ground-truth data/annotations/session_001_phases.csv --phase-map data/annotations/phase_map.json --max-gap-ms 250 --iou-threshold 0.5 --output outputs/session_phase_metrics.json
+```
+
+The report includes a frame-level confusion matrix, per-phase precision/recall/F1, interval temporal IoU, and boundary timing errors. The state mapping must be reviewed because model and manual phase vocabularies are not one-to-one. See [the phase evaluation guide](docs/PHASE_DETECTION_EVALUATION.md).
