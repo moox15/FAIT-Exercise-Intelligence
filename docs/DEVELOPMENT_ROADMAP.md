@@ -18,13 +18,14 @@
 **Exit criteria:** stable pose output on a documented test set, with missing/low-confidence states handled.
 
 ## Milestone 2 — Kinematic utilities
-- [ ] Implement 3-point angle calculation
-- [ ] Add unit tests for known geometric cases
-- [ ] Add landmark confidence checks
-- [ ] Add coordinate-space metadata
-- [ ] Compare image and world-coordinate feature behavior
+- [x] Implement 3-point angle calculation (2D and 3D geometric inner angle)
+- [x] Add unit tests for known geometric cases
+- [x] Add optional landmark visibility/presence checks
+- [x] Add coordinate-space metadata
+- [ ] Execute the unit test suite in the target environment
+- [ ] Compare image and world-coordinate feature behavior on recorded samples
 
-**Exit criteria:** deterministic, tested angle and feature extraction utilities.
+**Exit criteria:** deterministic angle utilities with passing tests and documented behavior across supported coordinate spaces. Code and tests are committed; execution and camera-data validation remain pending.
 
 ## Milestone 3 — First exercise definition
 - [ ] Select one exercise with suitable data and clear camera view
