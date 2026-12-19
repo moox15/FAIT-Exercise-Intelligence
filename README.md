@@ -250,3 +250,24 @@ provenance/quality metadata. See [the dataset export and assessment boundary](do
 **Important:** the automatic exercise-quality classifier is not trained or validated
 yet. Until that release gate is met, FAIT returns `cannot_assess` and does not
 invent correct/incorrect labels or feed its own predictions back as ground truth.
+
+
+## Prepare human-reviewed squat form data
+
+Use the draft [squat form annotation protocol](docs/SQUAT_FORM_ANNOTATION_PROTOCOL.md)
+and the [review record template](data/annotations/squat_form_review_template.json).
+Each repetition record needs two independent reviewers, adjudication, consent,
+evidence timestamps, repetition start/end bounds, a pseudonymous participant ID,
+and one participant-level split (`train`, `validation`, or `test`).
+
+Prepare an eligible annotation index:
+
+```bash
+python scripts/prepare_squat_form_dataset.py --input data/private_annotations/squat_reviews.jsonl --output outputs/squat_train_index.jsonl --report outputs/squat_train_index_audit.json
+```
+
+Only records passing the metadata gate are exported. `cannot_assess` is excluded
+from binary training, and any participant appearing in multiple splits blocks the
+entire export. This command does not train a model or prove label correctness.
+Keep source videos, consent records, identity keys, and private annotations in
+restricted storage outside this public repository.
