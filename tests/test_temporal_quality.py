@@ -85,3 +85,22 @@ def test_non_monotonic_records_are_flagged_not_silently_reordered():
     report = audit_pose_stream([frame(0, 0), frame(2, 66), frame(1, 99)])
     assert report["status"] == "review_required"
     assert report["non_monotonic_record_positions"] == [2]
+
+
+def test_in_app_quality_record_uses_named_world_landmarks():
+    from src.ingestion.temporal_quality import make_temporal_quality_record
+
+    record = make_temporal_quality_record(
+        0, 0, {"left_knee": {"x": 0.1, "y": 0.2, "z": 0.3}},
+        pose_available=True,
+    )
+    assert record["schema"] == "fait_pose_frame_v1"
+    assert record["landmarks"][0]["name"] == "left_knee"
+
+
+def test_in_app_quality_record_does_not_claim_measurement_pose_without_world_points():
+    from src.ingestion.temporal_quality import make_temporal_quality_record
+
+    record = make_temporal_quality_record(0, 0, {}, pose_available=False)
+    assert record["pose_detected"] is False
+    assert record["landmarks"] == []
