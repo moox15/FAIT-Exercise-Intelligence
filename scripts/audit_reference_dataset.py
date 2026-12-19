@@ -38,13 +38,15 @@ def _load_manifest(path: Path) -> list[dict[str, str]]:
             raise ValueError("Manifest is empty or has no header")
         missing = REQUIRED_COLUMNS - set(reader.fieldnames)
         if missing:
-            raise ValueError("Manifest missing required columns: " + ", ".join(sorted(missing)))
+            raise ValueError("Manifest missing columns (required): " + ", ".join(sorted(missing)))
         rows = []
         for line, raw in enumerate(reader, 2):
             row = {key: (value or "").strip() for key, value in raw.items() if key}
             if not any(row.values()):
                 continue
             for field in REQUIRED_COLUMNS:
+                if field == "approval_reference" and row.get("dataset_owner_approval", "").lower() != "approved":
+                    continue
                 if not row.get(field):
                     raise ValueError(f"Manifest line {line}: {field} is required")
             rows.append(row)
