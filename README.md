@@ -177,3 +177,18 @@ adapted = mediapipe_pose_33_to_fait(world_landmarks, coordinate_space="mediapipe
 ```
 
 The adapter reports mapped, missing, and unused source landmarks and retains each source index. Missing points are not inferred. A target landmark name does not establish anatomical equivalence across providers; other provider mappings require a documented topology and validation against actual exports. See [provider adapter documentation](docs/POSE_PROVIDER_ADAPTERS.md).
+
+## Temporal pose-stream quality audit
+
+Run a read-only audit of canonical pose JSONL to inspect timestamp intervals,
+frame-index gaps, pose availability, and optional landmark coverage:
+
+```bash
+python scripts/audit_pose_stream.py --input outputs/session.canonical.jsonl --output outputs/session.temporal_audit.json
+```
+
+Supply expected FPS, maximum timestamp gap, or expected landmark names only
+when justified by source metadata or an explicit downstream requirement. The
+audit does not infer confirmed dropped frames, assume constant FPS for
+variable-frame-rate sources, interpolate, or certify exercise-specific
+measurement validity. See [the temporal data-quality guide](docs/TEMPORAL_DATA_QUALITY.md).
