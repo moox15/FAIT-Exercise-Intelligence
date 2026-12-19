@@ -158,3 +158,12 @@ python scripts/audit_reference_dataset.py --manifest data/annotations/reference_
 ```
 
 The manager checks file links, review workflow status, protocol/governance metadata, explicit data-owner approval references, and participant split leakage. `ready_for_evaluation` is administrative readiness only; the tool never approves ground truth or establishes scientific validity. See [the reference dataset manager guide](docs/REFERENCE_DATASET_MANAGER.md).
+## Pose dataset ingestion and canonicalization
+
+Validate and normalize frame-level pose JSONL into the provider-labelled `fait_pose_frame_v1` schema:
+
+```bash
+python scripts/ingest_pose_jsonl.py --input outputs/session.jsonl --output outputs/session.canonical.jsonl --session-id session_pseudo_001 --provider mediapipe_pose_landmarker --model-version exact-model-version --coordinate-space mediapipe_world --units meter --landmark-schema mediapipe_pose_33
+```
+
+All metadata arguments must describe the actual source. The ingestion layer preserves coordinate values, rejects malformed or non-monotonic frames, invalid confidence values, duplicate landmark names/IDs, and missing coordinate metadata. It does not convert units, infer topology, interpolate missing points, or certify biomechanical equivalence. See [the ingestion guide](docs/POSE_DATASET_INGESTION.md).
