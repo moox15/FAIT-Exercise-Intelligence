@@ -40,7 +40,7 @@ def _confidence_ok(point, minimum):
                 value = float(point[key])
             except (TypeError, ValueError):
                 return False
-            if not math.isfinite(value) or value < minimum:
+            if not math.isfinite(value) or not 0.0 <= value <= 1.0 or value < minimum:
                 return False
     return True
 
