@@ -23,5 +23,9 @@
   "adjudicated_label": null,
   "adjudication_note": null,
   "uncertainty_reason": "pending human review",
-  "evidence": []
+  "evidence": [],
+  "participant_id": "participant_pseudo_001",
+  "split": "train",
+  "rep_start_timestamp_ms": 0,
+  "rep_end_timestamp_ms": 1500
 }
