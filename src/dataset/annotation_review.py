@@ -56,6 +56,8 @@ def audit_rep_annotation(record: Mapping[str, Any]) -> dict[str, Any]:
         blockers.append("not_adjudicated")
     if record.get("adjudicated_label") not in VALID_LABELS:
         blockers.append("adjudicated_label_missing_or_invalid")
+    elif record.get("adjudicated_label") == "cannot_assess":
+        blockers.append("cannot_assess_is_not_a_binary_training_class")
     if not record.get("adjudication_note"):
         blockers.append("adjudication_note_missing")
     if not record.get("evidence"):
