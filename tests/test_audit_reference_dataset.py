@@ -94,12 +94,12 @@ def test_missing_linked_file_is_blocked(tmp_path):
 
 def test_qc_cannot_claim_ground_truth_approval(tmp_path):
     path = tmp_path / "manifest.csv"
-    build_session(tmp_path)
+    row = build_session(tmp_path)
     (tmp_path / "qc.json").write_text(json.dumps({
         "session_id": "s1", "status": "review_workflow_complete",
         "errors": [], "warnings": [], "ground_truth_approved": True,
     }), encoding="utf-8")
-    write_manifest(path, [build_session(tmp_path)])
+    write_manifest(path, [row])
     report = validate_reference_dataset(path)
     assert report["status"] == "blocked"
     assert any("must not claim ground-truth approval" in e for e in report["errors"])
@@ -127,7 +127,7 @@ def test_participant_leakage_across_splits_is_blocked(tmp_path):
 
 def test_review_summary_must_match_session_id(tmp_path):
     path = tmp_path / "manifest.csv"
-    build_session(tmp_path, sid="expected")
+    row = build_session(tmp_path, sid="expected")
     review = {
         "session_id": "other", "rep_index": "1", "reviewer_a_id": "ra", "reviewer_b_id": "rb",
         "protocol_version": "squat-review-v0.1", "clip_quality_a": "usable",
@@ -138,7 +138,7 @@ def test_review_summary_must_match_session_id(tmp_path):
         "observable_notes": "Visible", "uncertainty_reason": "", "adjudication_notes": "",
     }
     write_csv(tmp_path / "review.csv", REVIEW_FIELDS, [review])
-    write_manifest(path, [build_session(tmp_path, sid="expected")])
+    write_manifest(path, [row])
     report = validate_reference_dataset(path)
     assert report["status"] == "blocked"
 
