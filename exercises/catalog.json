@@ -1,0 +1,36 @@
+{
+  "catalog_version": "0.1.0",
+  "exercises": [
+    {
+      "exercise_id": "bodyweight_squat",
+      "display_name_en": "Bodyweight Squat",
+      "display_name_ar": "سكوات بوزن الجسم",
+      "category": "strength",
+      "movement_pattern": "squat",
+      "equipment": "none",
+      "definition_version": "0.1.0-draft",
+      "definition_status": "draft",
+      "assessment_status": "not_validated",
+      "supported_for_form_assessment": false,
+      "camera_views": ["side"],
+      "required_landmarks": ["left_shoulder", "right_shoulder", "left_hip", "right_hip", "left_knee", "right_knee", "left_ankle", "right_ankle"],
+      "phases": ["setup", "descent", "bottom_transition", "ascent", "completion"],
+      "rep_counting": {
+        "method": "temporal_state_machine",
+        "count_only_complete_cycles": true,
+        "allow_partial_reps": false
+      },
+      "form_indicators": [],
+      "limitations": [
+        "Draft exercise definition; not validated for coaching or form scoring.",
+        "A side view is the initial target view, not yet an empirically validated camera protocol.",
+        "No universal depth or joint-angle threshold is defined."
+      ],
+      "evidence": [],
+      "review": {
+        "expert_reviewed": false,
+        "validation_report": null
+      }
+    }
+  ]
+}
