@@ -13,12 +13,12 @@ class SquatRepCounter:
     """
 
     def __init__(
-        self, *, top_angle_degrees=160.0, descent_start_degrees=145.0,
+        self, *, top_angle_degrees=160.0, setup_entry_degrees=150.0, descent_start_degrees=145.0,
         bottom_angle_degrees=110.0, ascent_start_degrees=125.0,
         smoothing_window=3, min_rep_duration_ms=500, max_gap_ms=500,
     ):
         if not (
-            180 >= top_angle_degrees > descent_start_degrees
+            180 >= top_angle_degrees >= setup_entry_degrees > descent_start_degrees
             > bottom_angle_degrees >= 0
         ):
             raise ValueError("Expected 180 >= top > descent_start > bottom >= 0")
@@ -28,6 +28,7 @@ class SquatRepCounter:
             raise ValueError("Invalid temporal configuration")
 
         self.top_angle = float(top_angle_degrees)
+        self.setup_entry = float(setup_entry_degrees)
         self.descent_start = float(descent_start_degrees)
         self.bottom_angle = float(bottom_angle_degrees)
         self.ascent_start = float(ascent_start_degrees)
@@ -97,7 +98,7 @@ class SquatRepCounter:
         event = "none"
 
         if self.phase == "waiting_for_top":
-            if smoothed >= self.top_angle:
+            if smoothed >= self.setup_entry:
                 self.phase = "setup"
                 event = "setup_position_detected"
 
