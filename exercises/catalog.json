@@ -12,13 +12,42 @@
       "definition_status": "draft",
       "assessment_status": "not_validated",
       "supported_for_form_assessment": false,
-      "camera_views": ["side"],
-      "required_landmarks": ["left_shoulder", "right_shoulder", "left_hip", "right_hip", "left_knee", "right_knee", "left_ankle", "right_ankle"],
-      "phases": ["setup", "descent", "bottom_transition", "ascent", "completion"],
+      "camera_views": [
+        "side"
+      ],
+      "required_landmarks": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee",
+        "left_ankle",
+        "right_ankle"
+      ],
+      "phases": [
+        "setup",
+        "descent",
+        "bottom_transition",
+        "ascent",
+        "completion"
+      ],
       "rep_counting": {
         "method": "temporal_state_machine",
         "count_only_complete_cycles": true,
-        "allow_partial_reps": false
+        "allow_partial_reps": false,
+        "input_signal": "mean_of_bilateral_3d_world_knee_angles",
+        "default_thresholds_degrees": {
+          "top": 160,
+          "descent_start": 145,
+          "bottom": 110,
+          "ascent_start": 125
+        },
+        "thresholds_status": "experimental_unvalidated",
+        "min_rep_duration_ms": 500,
+        "max_observation_gap_ms": 500,
+        "smoothing": "median_window_3",
+        "invalid_bilateral_frame_behavior": "reset_in_progress_cycle"
       },
       "form_indicators": [],
       "limitations": [
