@@ -267,6 +267,7 @@ class LiveSquatProcessor(VideoProcessorBase):
                 except Exception:
                     self._finalized_attempts = []
                 self._session_finalized = True
+        # snapshot() acquires the same lock, so call it after leaving the block.
         return self.snapshot()
 
     def on_ended(self):
