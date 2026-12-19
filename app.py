@@ -21,13 +21,14 @@ from src.ingestion.temporal_quality import audit_pose_stream, make_temporal_qual
 from src.validation.camera_view import audit_camera_view
 from src.validation.session_pipeline import build_session_validation_report
 from src.feedback.session_feedback import build_session_feedback, build_feedback_audio
+from src.dataset.assessment_dataset import build_dataset_bundle, assessment_stub
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
 POSE_CONNECTIONS = mp.tasks.vision.PoseLandmarksConnections.POSE_LANDMARKS
 
-def landmark_record(index, lm):
-    item = {"id": index, "x": float(lm.x), "y": float(lm.y), "z": float(lm.z)}
+def landmark_record(index, lm, coordinate_space="image_normalized"):
+    item = {"id": index, "x": float(lm.x), "y": float(lm.y), "z": float(lm.z), "coordinate_space": coordinate_space}
     for key in ("visibility", "presence"):
         value = getattr(lm, key, None)
         if value is not None: item[key] = float(value)
@@ -160,7 +161,9 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                         records.append({"schema_version":"0.4","frame_index":frame_index,
                             "timestamp_ms":timestamp_ms,"pose_provider":"mediapipe_pose_landmarker",
                             "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
-                            "landmarks":[landmark_record(i, lm) for i, lm in enumerate(pose)],
+                            "pose_detected":True,
+                            "landmarks":[landmark_record(i, lm, "normalized_image") for i, lm in enumerate(pose)],
+                            "world_landmarks":[landmark_record(i, lm, "mediapipe_world") for i, lm in enumerate(world_pose)] if world_pose else [],
                             "kinematics":kinematics,"biomechanical_features":biomechanical,
                             "rep_tracking":rep_state})
                         label, color = "تم رصد الجسم بنجاح · ٣٣ نقطة", (70, 220, 150)
@@ -580,7 +583,8 @@ if analyze and uploaded is not None:
             st.session_state["analysis"] = {"video":video_data,"jsonl":jsonl_data,
                 "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
                 "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state,
-                "rep_summaries":rep_summaries,"attempt_summaries":attempt_summaries,"quality_report":quality_report}
+                "rep_summaries":rep_summaries,"attempt_summaries":attempt_summaries,"quality_report":quality_report,
+                "exercise_id":selected.get("id", "bodyweight_squat"),"camera_view":camera_view_label}
         except Exception as exc:
             st.error("تعذّر تحليل الفيديو. تأكد من صيغة الملف وسلامته ثم حاول مرة أخرى.")
             with st.expander("تفاصيل تقنية للمراجعة"):
@@ -768,6 +772,26 @@ if result:
     quality_json = json.dumps(quality_report, ensure_ascii=False, indent=2)
     d3.download_button("⬇️ تقرير جودة البيانات",quality_json,
         file_name=f'{result["name"]}_temporal_quality.json',mime="application/json",use_container_width=True)
+    dataset_bundle = build_dataset_bundle(
+        result["jsonl"],
+        session_id=f'{result["name"]}_{result["frames"]}frames',
+        exercise_id=result.get("exercise_id", "bodyweight_squat"),
+        camera_view=result.get("camera_view", "unknown"),
+        quality_report=quality_report,
+    )
+    st.download_button(
+        "🧠 تنزيل حزمة Dataset للتعلم",
+        dataset_bundle,
+        file_name=f'{result["name"]}_fait_dataset.zip',
+        mime="application/zip",
+        use_container_width=True,
+    )
+    st.info(
+        "حالة تقييم الذكاء الاصطناعي: غير محسوم حاليًا. "
+        "تم تجهيز بيانات الـLandmarks والـWorld Landmarks والقياسات للتجميع، "
+        "لكن لا يوجد حتى الآن موديل تقييم سكوات مُعتمد يسمح بتصنيف الفيديو تلقائيًا إلى صحيح أو خطأ. "
+        "لن نضع بيانات غير مؤكدة في أي فئة تدريب."
+    )
     valid_kinematics = result.get("valid_kinematics", [])
     st.markdown("### 📐 زوايا المفاصل ثلاثية الأبعاد")
     if quality_usable and valid_kinematics:
