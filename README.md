@@ -216,3 +216,10 @@ report exposes visibility coverage and low/missing confidence observations.
 ## Camera view and framing audit
 
 The Streamlit prototype asks the operator to declare the recording view. The current squat prototype only accepts a declared side view for its initial capture protocol. This is not automatic camera-orientation recognition and does not establish that the camera is calibrated or that the view is biomechanically valid. A separate image-space framing audit checks whether the eight required shoulder, hip, knee, and ankle landmarks are visible, have sufficient visibility, and remain away from frame boundaries. Any unsupported view or framing issue sends the session to review. See [Camera View & Framing Audit](docs/CAMERA_VIEW_AND_FRAMING.md).
+
+
+## Trainee feedback dashboard (v0.1)
+
+The upload-analysis screen now presents experimental completed-rep count, source-video duration, current squat phase, per-rep duration, and average rep duration when the session quality gate passes. The annotated export overlays the count and phase. A compact generated WAV cue sequence provides a high beep for a completed state-machine cycle and a different double beep for tracking interruptions. These sounds are post-analysis playback, not live workout cues. They do not indicate correct/incorrect form. See [Trainee Feedback Dashboard](docs/TRAINEE_FEEDBACK_DASHBOARD.md).
+
+Corrective posture feedback and form verdicts remain disabled because the squat definition is draft and not scientifically validated. The current app is still upload-based; live webcam processing and real-time audio delivery are not implemented.
