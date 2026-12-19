@@ -152,7 +152,16 @@ def analyze_video(video_bytes, suffix, progress):
         finally:
             cap.release()
             writer.release()
-        quality_report = audit_pose_stream(quality_records)
+        quality_report = audit_pose_stream(
+            quality_records,
+            expected_landmarks=(
+                "left_shoulder", "right_shoulder",
+                "left_hip", "right_hip",
+                "left_knee", "right_knee",
+                "left_ankle", "right_ankle",
+            ),
+            minimum_landmark_coverage=1.0,
+        )
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
                 frame_index, detected, rep_summaries, quality_report)
