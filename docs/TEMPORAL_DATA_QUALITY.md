@@ -98,3 +98,9 @@ uses the visibility threshold. No confidence values are invented, imputed,
 or averaged across joints to hide a low-confidence required landmark.
 These are operational settings for this current prototype, not universal
 biomechanical thresholds.
+
+
+Provider adapter inputs are also checked for finite coordinates and valid
+optional confidence values. A supplied visibility/presence value outside [0, 1]
+or a non-finite coordinate is rejected as malformed source data; it is never
+silently normalized or replaced.
