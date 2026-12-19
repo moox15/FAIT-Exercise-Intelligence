@@ -45,3 +45,9 @@ def test_build_dataset_requires_paired_vicon_files(tmp_path: Path):
     assert summary["records_written"] == 1
     assert summary["class_counts"]["source_segmented"] == 1
     assert summary["participant_count"] == 1
+
+
+
+def test_infer_label_accepts_archive_folder_spaces():
+    assert infer_label(Path("UI-PRMD/Incorrect Segmented Movements/Vicon/m01_s02_e01_positions.txt")) == 1
+    assert infer_label(Path("UI-PRMD/Segmented Movements/Vicon/m01_s02_e01_positions.txt")) == 0
