@@ -328,6 +328,75 @@ st.markdown("""
 <p>ارفع فيديو التمرين وشوف MediaPipe وهو بيحدد وضع الجسم و٣٣ نقطة حركة — دي أول خطوة لبناء مدرب ذكي.</p>
 </div>""", unsafe_allow_html=True)
 
+
+st.markdown("## 📷 تحليل مباشر بالكاميرا")
+st.markdown(
+    '<div class="panel" dir="rtl"><b>Live Camera</b><br>'
+    'افتح كاميرا الجهاز وشاهد الهيكل الحركي وعدّ السكوات أثناء الحركة. '
+    'المعالجة محلية عند تشغيل التطبيق على نفس اللابتوب، ولا يتم حفظ الفيديو.</div>',
+    unsafe_allow_html=True,
+)
+live_view = st.selectbox(
+    "زاوية التصوير لوضع اللايف",
+    ["side", "front", "oblique", "unknown"],
+    format_func=lambda value: {
+        "side": "جانبي", "front": "أمامي",
+        "oblique": "مائل", "unknown": "غير معروف",
+    }[value],
+    key="live_camera_view",
+)
+if not MODEL_PATH.is_file():
+    st.warning("ملف MediaPipe غير موجود. نفّذ: python scripts/download_pose_model.py")
+else:
+    from streamlit_webrtc import (
+        RTCConfiguration,
+        WebRtcMode,
+        webrtc_streamer,
+    )
+    from src.live_camera import LiveSquatProcessor
+
+    live_ctx = webrtc_streamer(
+        key="fait_live_squat_camera",
+        mode=WebRtcMode.SENDRECV,
+        video_processor_factory=lambda: LiveSquatProcessor(
+            str(MODEL_PATH), declared_view=live_view
+        ),
+        media_stream_constraints={"video": True, "audio": False},
+        rtc_configuration=RTCConfiguration({
+            "iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]
+        }),
+        async_processing=True,
+    )
+
+    @st.fragment(run_every="500ms")
+    def render_live_metrics():
+        processor = live_ctx.video_processor
+        if processor is None:
+            st.info("اضغط Start لفتح الكاميرا، واسمح للمتصفح باستخدامها.")
+            return
+        snapshot = processor.snapshot()
+        metric_cols = st.columns(3)
+        metric_cols[0].metric("العدات التجريبية", snapshot["rep_count"])
+        metric_cols[1].metric("مرحلة الحركة", snapshot["phase_ar"])
+        angle = snapshot.get("smoothed_knee_angle_degrees")
+        metric_cols[2].metric(
+            "متوسط زاوية الركبتين",
+            f"{angle:.1f}°" if angle is not None and snapshot["valid"] else "غير متاح",
+        )
+        st.caption(snapshot["status"])
+        st.caption(
+            f"إطارات تم تحليلها: {snapshot['processed_frames']} · "
+            f"إطارات تم رصد الجسم فيها: {snapshot['detected_frames']}"
+        )
+        st.warning(
+            "العدّ تجريبي فقط ولا يقيّم صحة الأداء. إذا لم تظهر نقاط الجسم بوضوح "
+            "أو لم تكن الزاوية جانبية، فلن يتم احتساب الحركة."
+        )
+
+    render_live_metrics()
+
+st.markdown("---")
+
 left, right = st.columns([1.05,1.45], gap="large")
 with left:
     st.markdown('<div class="panel" dir="rtl">', unsafe_allow_html=True)
