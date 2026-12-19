@@ -39,6 +39,30 @@ class SquatRepCounter:
         self.phase = "waiting_for_top"
         self.rep_started_at_ms = None
         self.last_timestamp_ms = None
+        self.attempts = []
+        self.active_attempt = None
+
+    def _close_attempt(self, timestamp_ms, status, reason):
+        if self.active_attempt is None:
+            return
+        attempt = dict(self.active_attempt)
+        attempt.update({
+            "end_timestamp_ms": timestamp_ms,
+            "duration_ms": (
+                timestamp_ms - attempt["start_timestamp_ms"]
+                if timestamp_ms is not None else None
+            ),
+            "status": status,
+            "reason": reason,
+        })
+        self.attempts.append(attempt)
+        self.active_attempt = None
+
+    def finalize(self, timestamp_ms=None):
+        """Close an unfinished movement at end of video without counting it."""
+        if self.active_attempt is not None:
+            self._close_attempt(timestamp_ms, "incomplete", "انتهى الفيديو قبل اكتمال العودة لوضع البداية")
+        return [dict(item) for item in self.attempts]
 
     def _reset_motion(self):
         self.phase = "waiting_for_top"
@@ -55,6 +79,8 @@ class SquatRepCounter:
             "method": "bilateral_knee_angle_temporal_state_machine",
             "state_machine_version": "0.3",
             "assessment_status": "experimental_rep_tracking_not_form_assessment",
+            "attempts": [dict(item) for item in self.attempts],
+            "active_attempt": dict(self.active_attempt) if self.active_attempt else None,
         }
 
     def update(self, knee_angle_degrees, timestamp_ms, *, valid=True):
@@ -77,9 +103,11 @@ class SquatRepCounter:
         )
         self.last_timestamp_ms = timestamp
         if gap_reset:
+            self._close_attempt(timestamp, "interrupted", "فجوة زمنية في التتبع")
             self._reset_motion()
 
         if not valid or knee_angle_degrees is None:
+            self._close_attempt(timestamp, "interrupted", "نقاط الجسم أو زاوية الركبة غير صالحة")
             self._reset_motion()
             return self._result(None, "invalid_landmarks", False)
 
@@ -90,12 +118,21 @@ class SquatRepCounter:
             return self._result(None, "invalid_angle", False)
 
         if not 0 <= angle <= 180:
+            self._close_attempt(timestamp, "interrupted", "زاوية الركبة خارج النطاق")
             self._reset_motion()
             return self._result(None, "angle_out_of_range", False)
 
         self.window.append(angle)
         smoothed = float(median(self.window))
         event = "none"
+        if self.active_attempt is not None:
+            self.active_attempt["minimum_knee_angle_degrees"] = min(
+                self.active_attempt["minimum_knee_angle_degrees"], smoothed
+            )
+            if self.phase in {"bottom_transition", "ascent"}:
+                self.active_attempt["maximum_ascent_angle_degrees"] = max(
+                    self.active_attempt["maximum_ascent_angle_degrees"], smoothed
+                )
 
         if self.phase == "waiting_for_top":
             if smoothed >= self.setup_entry:
@@ -106,6 +143,13 @@ class SquatRepCounter:
             if smoothed <= self.descent_start:
                 self.phase = "descent"
                 self.rep_started_at_ms = timestamp
+                self.active_attempt = {
+                    "attempt_number": len(self.attempts) + 1,
+                    "start_timestamp_ms": timestamp,
+                    "minimum_knee_angle_degrees": smoothed,
+                    "maximum_ascent_angle_degrees": smoothed,
+                    "status": "in_progress",
+                }
                 event = "descent_started"
 
         elif self.phase == "descent":
@@ -114,6 +158,7 @@ class SquatRepCounter:
                 event = "bottom_position_reached"
             elif smoothed >= self.top_angle:
                 self.phase = "setup" if self.rep_count == 0 else "return_to_top"
+                self._close_attempt(timestamp, "incomplete", "لم تصل الحركة إلى أدنى نقطة المحددة")
                 self.rep_started_at_ms = None
                 event = "descent_aborted"
 
@@ -125,6 +170,8 @@ class SquatRepCounter:
         elif self.phase == "ascent":
             if smoothed <= self.bottom_angle:
                 self.phase = "bottom_transition"
+                self._close_attempt(timestamp, "incomplete", "عاد المتدرب إلى أسفل الحركة قبل بلوغ حد العودة للوقوف")
+                self.rep_started_at_ms = None
                 event = "returned_to_bottom"
             elif smoothed >= self.top_angle:
                 duration = (
@@ -137,6 +184,13 @@ class SquatRepCounter:
                 else:
                     event = "rep_rejected_too_short"
                 self.phase = "return_to_top"
+                self._close_attempt(
+                    timestamp,
+                    "completed" if duration >= self.min_rep_duration_ms else "rejected",
+                    "اكتملت دورة الحركة وفق الحدود التجريبية الحالية"
+                    if duration >= self.min_rep_duration_ms
+                    else "المدة أقل من الحد الأدنى التجريبي",
+                )
                 self.rep_started_at_ms = None
 
         return self._result(smoothed, event, True)
