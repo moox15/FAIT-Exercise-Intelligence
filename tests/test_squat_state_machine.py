@@ -13,6 +13,17 @@ class SquatRepCounterTests(unittest.TestCase):
         result["event"] = event
         return result
 
+    def test_near_top_initial_position_enters_setup_without_requiring_completion_angle(self):
+        counter = SquatRepCounter(smoothing_window=1)
+        result = self.feed(counter, 156.9, 0)
+        self.assertEqual(result["phase"], "setup")
+        self.assertEqual(result["event"], "setup_position_detected")
+        self.assertEqual(result["rep_count"], 0)
+
+    def test_setup_entry_threshold_must_remain_above_descent_threshold(self):
+        with self.assertRaises(ValueError):
+            SquatRepCounter(setup_entry_degrees=140.0, descent_start_degrees=145.0)
+
     def test_initial_top_position_enters_setup(self):
         counter = SquatRepCounter(smoothing_window=1)
         result = self.feed(counter, 175, 0)
