@@ -304,3 +304,33 @@ source Euler components, and selected marker-to-marker distances. It does not
 infer anatomical knee/hip angles, movement correctness, or training labels.
 The first-frame velocity is initialized to zero. Keep participant-level splits
 separate to prevent leakage. See [feature extraction details](docs/UI_PRMD_VICON_FEATURES.md).
+
+
+## Build and train the UI-PRMD Vicon baseline locally
+
+You do not need to upload the large dataset archives. Extract both archives
+under `data/external/ui_prmd/` and retain their original directory names:
+
+```text
+data/external/ui_prmd/
+├── segmented_movements/Vicon/
+└── incorrect_segmented_movements/Vicon/
+```
+
+Build one sample per segmented recording:
+
+```bash
+python scripts/build_ui_prmd_vicon_dataset.py --root data/external/ui_prmd --output-dir outputs/ui_prmd_dataset
+```
+
+Train the exploratory participant-held-out baseline:
+
+```bash
+python scripts/train_ui_prmd_vicon_baseline.py --dataset outputs/ui_prmd_dataset/ui_prmd_vicon_recordings.csv --output-dir outputs/ui_prmd_model
+```
+
+The builder reports files it cannot pair or whose participant ID cannot be
+inferred. The trainer refuses small or leakage-prone splits. Its target is
+only the coarse source folder category, not a specific technique error or
+clinical verdict. Read [the complete local workflow](docs/UI_PRMD_VICON_TRAINING_WORKFLOW.md)
+before interpreting results.
