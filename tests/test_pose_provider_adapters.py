@@ -33,6 +33,7 @@ def test_custom_mapping_supports_sparse_provider_topology():
     )
     assert [item["name"] for item in result["landmarks"]] == ["left_shoulder", "left_hip"]
     assert result["mapping_report"]["missing_landmarks"] == ["left_knee"]
+    assert result["mapping_report"]["unmapped_source_indices"] == []
 
 
 def test_duplicate_target_names_rejected():
@@ -61,3 +62,10 @@ def test_mapping_rejects_negative_indices():
         assert "non-negative" in str(exc)
     else:
         raise AssertionError("expected invalid index rejection")
+def test_sparse_mapping_reports_unmapped_source_indices():
+    source = {0: make_landmark(1.0), 5: make_landmark(2.0), 7: make_landmark(3.0)}
+    result = map_indexed_landmarks(
+        source, {0: "left_shoulder", 5: "left_hip"},
+        coordinate_space="pixel", source_schema="custom_sparse_v1",
+    )
+    assert result["mapping_report"]["unmapped_source_indices"] == [7]
