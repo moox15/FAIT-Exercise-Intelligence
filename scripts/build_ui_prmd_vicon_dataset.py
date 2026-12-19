@@ -25,10 +25,13 @@ LABEL_TOKENS = {
 
 
 def infer_label(path: Path) -> int:
-    parts = [part.lower() for part in path.parts]
-    if any(part == "incorrect_segmented_movements" for part in parts) or "incorrect" in parts:
+    # Accept common archive naming variants: underscores, spaces, or hyphens.
+    parts = [re.sub(r"[^a-z0-9]+", "_", part.lower()).strip("_") for part in path.parts]
+    if any("incorrect" in part and "segment" in part for part in parts):
         return 1
-    if any(part == "segmented_movements" for part in parts) or "correct" in parts:
+    if any("segment" in part and "incorrect" not in part for part in parts):
+        return 0
+    if "correct" in parts:
         return 0
     raise ValueError(f"Cannot infer source class from directory path: {path}")
 
