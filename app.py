@@ -116,6 +116,16 @@ left, right = st.columns([1.05,1.45], gap="large")
 with left:
     st.markdown('<div class="panel" dir="rtl">', unsafe_allow_html=True)
     st.subheader("🎬 ابدأ تحليل فيديو")
+    catalog_path = ROOT / "exercises" / "catalog.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    exercise_options = catalog["exercises"]
+    selected = st.selectbox(
+        "اختار التمرين اللي هتتدرب عليه",
+        exercise_options,
+        format_func=lambda item: f'{item["display_name_ar"]} · {item["display_name_en"]}'
+    )
+    if not selected["supported_for_form_assessment"]:
+        st.info("تعريف التمرين مبدئي وغير معتمد لتقييم صحة الأداء حتى الآن. هنستخدمه حالياً لاختيار سياق الجلسة وعرض الـPose فقط.")
     uploaded = st.file_uploader("اختار فيديو من جهازك", type=["mp4","mov","avi","m4v"])
     st.caption("يفضّل تصوير الجسم بالكامل، بإضاءة جيدة، والكاميرا ثابتة.")
     analyze = st.button("ابدأ تحليل الحركة", use_container_width=True, disabled=uploaded is None)
