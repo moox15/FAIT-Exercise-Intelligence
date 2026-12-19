@@ -6,7 +6,7 @@ An extensible movement-intelligence research and engineering project for exercis
 
 ## Run the web UI
 
-The Arabic Streamlit interface lets you upload a workout video, visualize MediaPipe's 33 pose landmarks, and export the annotated video plus timestamped JSONL landmark data.
+The Arabic Streamlit interface supports both live browser-webcam pose tracking and uploaded workout-video analysis. Live Camera draws MediaPipe's 33 pose landmarks and displays experimental squat repetitions and movement phase; uploaded videos can still be exported with timestamped JSONL landmark data.
 
 ~~~bash
 conda create -n fait-pose python=3.11 -y
@@ -233,3 +233,8 @@ The trainee-facing Streamlit UI is Arabic-only for visible labels and right-to-l
 ## Unified session validation pipeline
 
 The video workflow combines the temporal pose-stream audit and camera/framing audit into one conservative session decision. Experimental measurement displays are allowed only when both component checks explicitly pass. Unknown or review statuses fail closed. This is a data-quality gate only: it does not validate exercise form or replace the independent safety gate. The Arabic UI shows the combined status and issue explanations. See [Unified Session Validation](docs/UNIFIED_SESSION_VALIDATION.md).
+
+
+## Live camera mode
+
+Run `streamlit run app.py`, allow webcam access in your browser, and use the **Live Camera** section. The live prototype currently supports a declared side view for experimental squat repetition tracking. It processes frames locally when the Streamlit server is running on your own computer and does not record the live stream. See [the live camera guide](docs/LIVE_CAMERA_MODE.md) for setup and limitations.
