@@ -124,4 +124,8 @@ The v0.1 measurement module exposes joint-angle time series, bilateral absolute
 angle differences, finite-difference angular velocity, and explicitly
 delimited repetition summaries (duration, observed phase durations, and
 observed range of motion). It does not assess form or provide coaching feedback.
+The Streamlit upload flow now includes these measurements in JSONL schema v0.4
+and displays summaries for algorithmically completed squat reps. Timestamps use
+a constant-FPS frame timeline; variable-frame-rate video needs preprocessing.
+These are descriptive measurements only, not validated form assessments.
 See [the feature-engine protocol](docs/BIOMECHANICAL_FEATURES.md).
