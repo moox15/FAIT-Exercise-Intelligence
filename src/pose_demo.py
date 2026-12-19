@@ -20,7 +20,7 @@ import mediapipe as mp
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL = ROOT / "models" / "pose_landmarker_lite.task"
 
-POSE_CONNECTIONS = mp.tasks.vision.PoseLandmarksConnections
+POSE_CONNECTIONS = mp.tasks.vision.PoseLandmarksConnections.POSE_LANDMARKS
 BaseOptions = mp.tasks.BaseOptions
 PoseLandmarker = mp.tasks.vision.PoseLandmarker
 PoseLandmarkerOptions = mp.tasks.vision.PoseLandmarkerOptions
