@@ -116,5 +116,33 @@ class SquatRepCounterTests(unittest.TestCase):
         self.assertEqual(result["event"], "invalid_timestamp")
 
 
+    def test_attempt_report_keeps_bottom_oscillations_until_full_return_to_top(self):
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        self.feed(counter, 100, 240)
+        self.feed(counter, 135, 360)
+        self.feed(counter, 100, 480)
+        self.feed(counter, 135, 600)
+        self.feed(counter, 175, 760)
+        self.feed(counter, 175, 800)
+        attempts = counter.finalize(840)
+        self.assertEqual(counter.rep_count, 1)
+        self.assertEqual(len(attempts), 1)
+        self.assertEqual(attempts[0]["status"], "completed")
+        self.assertEqual(attempts[0]["bottom_return_count"], 1)
+        self.assertGreaterEqual(attempts[0]["maximum_ascent_angle_degrees"], 175)
+
+    def test_video_end_marks_unfinished_attempt_incomplete_without_counting(self):
+        counter = SquatRepCounter(smoothing_window=1)
+        self.feed(counter, 175, 0)
+        self.feed(counter, 140, 120)
+        self.feed(counter, 100, 240)
+        self.feed(counter, 135, 360)
+        attempts = counter.finalize(400)
+        self.assertEqual(counter.rep_count, 0)
+        self.assertEqual(attempts[0]["status"], "incomplete")
+        self.assertIsNotNone(attempts[0]["reason"])
+
 if __name__ == "__main__":
     unittest.main()
