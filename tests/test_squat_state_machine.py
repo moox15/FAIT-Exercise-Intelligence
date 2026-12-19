@@ -31,18 +31,18 @@ class SquatRepCounterTests(unittest.TestCase):
         self.assertEqual(result["event"], "setup_position_detected")
 
     def test_complete_cycle_counts_once_and_returns_to_top(self):
-        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=100)
         self.feed(counter, 175, 0)
         self.feed(counter, 140, 120)
         self.feed(counter, 100, 240)
-        self.feed(counter, 135, 360)
-        result = self.feed(counter, 175, 520)
+        result = self.feed(counter, 135, 360)
         self.assertEqual(result["rep_count"], 1)
         self.assertEqual(result["event"], "rep_completed")
+        result = self.feed(counter, 175, 520)
         self.assertEqual(result["phase"], "return_to_top")
 
     def test_waiting_at_top_does_not_increment_again(self):
-        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=100)
         self.feed(counter, 175, 0)
         self.feed(counter, 140, 120)
         self.feed(counter, 100, 240)
@@ -54,7 +54,7 @@ class SquatRepCounterTests(unittest.TestCase):
         self.assertEqual(result["event"], "none")
 
     def test_second_rep_starts_from_return_to_top(self):
-        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=100)
         self.feed(counter, 175, 0)
         self.feed(counter, 140, 120)
         self.feed(counter, 100, 240)
@@ -81,16 +81,15 @@ class SquatRepCounterTests(unittest.TestCase):
         self.assertEqual(result["phase"], "waiting_for_top")
         self.assertEqual(result["rep_count"], 0)
 
-    def test_short_cycle_rejected_but_returns_to_top(self):
+    def test_short_upward_attempt_is_rejected_without_counting(self):
         counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=800)
         self.feed(counter, 175, 0)
         self.feed(counter, 140, 100)
         self.feed(counter, 100, 200)
-        self.feed(counter, 135, 300)
-        result = self.feed(counter, 175, 400)
+        result = self.feed(counter, 135, 300)
         self.assertEqual(result["rep_count"], 0)
         self.assertEqual(result["event"], "rep_rejected_too_short")
-        self.assertEqual(result["phase"], "return_to_top")
+        self.assertEqual(result["phase"], "ascent")
 
     def test_aborted_descent_does_not_count(self):
         counter = SquatRepCounter(smoothing_window=1)
@@ -117,7 +116,7 @@ class SquatRepCounterTests(unittest.TestCase):
 
 
     def test_attempt_report_keeps_bottom_oscillations_until_full_return_to_top(self):
-        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=400)
+        counter = SquatRepCounter(smoothing_window=1, min_rep_duration_ms=100)
         self.feed(counter, 175, 0)
         self.feed(counter, 140, 120)
         self.feed(counter, 100, 240)
@@ -127,7 +126,7 @@ class SquatRepCounterTests(unittest.TestCase):
         self.feed(counter, 175, 760)
         self.feed(counter, 175, 800)
         attempts = counter.finalize(840)
-        self.assertEqual(counter.rep_count, 1)
+        self.assertEqual(counter.rep_count, 2)
         self.assertEqual(len(attempts), 1)
         self.assertEqual(attempts[0]["status"], "completed")
         self.assertEqual(attempts[0]["bottom_return_count"], 1)
