@@ -304,41 +304,63 @@ def camera_view_ar(view):
 st.set_page_config(page_title="FAIT | مساعد التدريب الذكي", page_icon="🏃", layout="wide")
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+:root{--bg:#080f1d;--surface:#101b2d;--surface2:#14233a;--line:#263b57;--muted:#94a8c2;--text:#edf4ff;--mint:#5ee0b4;--blue:#78aaff}
 html,body,[class*="css"]{font-family:'Cairo',sans-serif;direction:rtl;text-align:right}
-.stApp,[data-testid="stAppViewContainer"]{direction:rtl}
-[data-testid="stFileUploader"],.stSelectbox,.stTextInput{direction:rtl}
-[data-testid="stMetric"]{direction:rtl;text-align:right}
+.stApp,[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 82% -10%,#1b3657 0%,#0b1424 42%,#080f1d 100%);color:var(--text);direction:rtl}
+.block-container{max-width:1320px;padding:2.2rem 2.5rem 4rem}
+#MainMenu,footer{visibility:hidden}
+header[data-testid="stHeader"]{background:transparent}
+h1,h2,h3,h4{color:#f5f8ff!important;font-weight:800!important;letter-spacing:-.4px}
+h1{font-size:2.35rem!important} h2{font-size:1.55rem!important} h3{font-size:1.2rem!important}
+p,li,label,.stMarkdown{color:#d6e1f0}
+small,.stCaption,.stCaption p{color:var(--muted)!important}
+hr{border-color:#263951!important;margin:2rem 0}
+.hero{position:relative;overflow:hidden;padding:34px 38px;border:1px solid #2a4566;border-radius:26px;background:linear-gradient(115deg,rgba(22,48,78,.98),rgba(12,24,42,.96) 65%,rgba(14,40,53,.95));margin:0 0 26px;box-shadow:0 22px 60px rgba(0,0,0,.2)}
+.hero:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;border:1px solid rgba(94,224,180,.13);left:-70px;top:-130px;box-shadow:0 0 0 28px rgba(94,224,180,.025),0 0 0 58px rgba(94,224,180,.02)}
+.eyebrow,.live-kicker{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:1.6px}
+.hero h1{font-size:36px!important;margin:8px 0 7px!important}
+.hero p{color:#b8c8dc;margin:0;font-size:15px;max-width:760px}
+.live-shell{padding:23px 28px;border:1px solid #2a4566;border-radius:20px;background:linear-gradient(110deg,#132943,#101d30);margin:10px 0 18px}
+.live-title{color:#f4f8ff;font-size:22px;font-weight:800;margin:4px 0}
+.live-subtitle{color:#aebdd2;font-size:14px;margin:0}
+.panel,[data-testid="stVerticalBlockBorderWrapper"]{border:1px solid var(--line);border-radius:18px;background:rgba(15,27,45,.78);padding:18px}
+[data-testid="stMetric"]{background:linear-gradient(145deg,#142640,#101d30);border:1px solid #2b4563;padding:17px 18px;border-radius:17px;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+[data-testid="stMetricLabel"]{color:#aebfd4!important;font-weight:700}
+[data-testid="stMetricValue"]{color:var(--mint)!important;font-weight:800}
+[data-testid="stMetricDelta"]{font-size:12px}
+.stButton>button,.stDownloadButton>button{border:1px solid #3a5977;border-radius:13px;min-height:46px;font-weight:800;color:#eaf5ff;background:linear-gradient(135deg,#1c3855,#172b43);transition:all .18s ease}
+.stButton>button:hover,.stDownloadButton>button:hover{border-color:var(--mint);color:#fff;transform:translateY(-1px);background:linear-gradient(135deg,#214763,#193c47)}
+.stButton>button[kind="primary"]{background:linear-gradient(110deg,#16a77d,#42d5a4);color:#06241d;border:0}
+.stButton>button:disabled{opacity:.42}
+[data-testid="stFileUploader"]{background:#0d192a;border:1px dashed #45617f;border-radius:17px;padding:14px}
+[data-testid="stFileUploader"] section{border:0}
+[data-testid="stFileUploader"] button{border-radius:10px}
+.stSelectbox>div>div,.stTextInput>div>div,.stNumberInput>div>div{background:#0d192a;border:1px solid #304762;border-radius:12px;color:#edf4ff}
+[data-baseweb="select"]>div{background:#0d192a;border-color:#304762}
+.stAlert{border-radius:14px;border:1px solid #344b67;background:#12243a}
+[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid #2a405c;border-radius:14px;overflow:hidden}
+[data-testid="stExpander"]{border:1px solid #2a405c;border-radius:14px;background:#101e31}
+[data-testid="stExpander"] summary{font-weight:700}
+[data-testid="stTabs"] button{font-weight:800;color:#aebfd4}
+[data-testid="stTabs"] button[aria-selected="true"]{color:var(--mint);border-bottom-color:var(--mint)}
+[data-testid="stVideo"],[data-testid="stAudio"]{border-radius:16px;overflow:hidden}
+.stProgress>div>div>div>div{background:linear-gradient(90deg,#20b98a,#74e7bd)}
+.stCaption{font-size:12px}
+.live-status{padding:16px 18px;border:1px solid #31506e;border-radius:15px;background:linear-gradient(120deg,#132a43,#112237);color:#dce9f7;margin:12px 0}
+.live-status strong{color:var(--mint);font-size:16px}
+.live-hint{padding:13px 15px;border-radius:13px;background:#142943;color:#c2d2e6;font-size:13px}
+.note{color:#9fb0c7;font-size:12px}
 code,pre{direction:ltr;text-align:left}
-.stApp{background:radial-gradient(circle at 85% 0%,#1b3151 0,#0b1220 38%,#080d18 100%);color:#edf3ff}
-.block-container{max-width:1180px;padding-top:2rem}
-.hero{padding:28px 32px;border:1px solid #263c5b;border-radius:22px;background:linear-gradient(120deg,rgba(24,47,77,.96),rgba(13,23,40,.96));margin-bottom:22px}
-.eyebrow{color:#69e0b0;font-size:13px;font-weight:800;letter-spacing:2px}
-.hero h1{color:#f4f8ff;font-size:34px;margin:5px 0 4px;font-weight:800}
-.hero p{color:#aebdd2;margin:0;font-size:15px}
-.panel{padding:20px;border-radius:18px;border:1px solid #26364e;background:rgba(17,29,47,.86)}
-.metric{padding:16px 18px;border-radius:15px;background:#14243a;border:1px solid #263e5d}
-.metric small{color:#9db0c9}.metric strong{display:block;color:#71e4b6;font-size:27px;margin-top:4px}
-.note{color:#9fb0c7;font-size:13px}
-.live-shell{padding:22px;border:1px solid #294361;border-radius:22px;background:linear-gradient(145deg,rgba(19,37,60,.98),rgba(10,19,33,.98));margin:12px 0 22px}
-.live-kicker{color:#6ee7b7;font-size:12px;font-weight:800;letter-spacing:1px}
-.live-title{color:#f4f8ff;font-size:25px;font-weight:800;margin:2px 0 6px}
-.live-subtitle{color:#aebdd2;font-size:14px;margin-bottom:16px}
-.live-status{padding:14px 16px;border:1px solid #31506e;border-radius:14px;background:#12243a;color:#eaf2ff;margin:10px 0}
-.live-status strong{color:#75e7ba}
-.live-hint{padding:12px 14px;border-radius:12px;background:rgba(43,69,99,.35);color:#c2d2e6;font-size:13px}
-[data-testid="stMetric"]{background:#12243a;border:1px solid #2a4563;padding:14px;border-radius:14px}
-[data-testid="stMetricValue"]{color:#78e8bc}
-div.stButton>button{background:linear-gradient(90deg,#19a978,#28c99a);color:#061b18;border:0;border-radius:12px;font-weight:800;min-height:48px}
-[data-testid="stFileUploader"]{background:#111d2f;border:1px dashed #3b5678;border-radius:16px;padding:10px}
+@media(max-width:800px){.block-container{padding:1rem 1rem 3rem}.hero{padding:24px}.hero h1{font-size:28px!important}.live-shell{padding:18px}}
 </style>
 """, unsafe_allow_html=True)
 
 st.markdown("""
 <div class="hero" dir="rtl">
-<div class="eyebrow">FAIT • مساعد التدريب الذكي</div>
-<h1>خلّي حركتك أوضح 💪</h1>
-<p>ارفع فيديو التمرين وشوف MediaPipe وهو بيحدد وضع الجسم و٣٣ نقطة حركة — دي أول خطوة لبناء مدرب ذكي.</p>
+<div class="eyebrow">FAIT / MOVEMENT INTELLIGENCE</div>
+<h1>مساحة تحليل الحركة الذكية</h1>
+<p>حلّل جلسات التمرين، راقب نقاط الجسم والزوايا، وراجع جودة البيانات من لوحة واحدة — مع فصل واضح بين القياس التجريبي وتقييم الأداء.</p>
 </div>""", unsafe_allow_html=True)
 
 
