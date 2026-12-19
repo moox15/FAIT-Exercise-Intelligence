@@ -82,3 +82,12 @@ python src/pose_demo.py --source "data/sample.mp4" --output "outputs/sample_land
 
 ## License
 No license has been selected yet. Dataset licenses are separate from this repository's license. Do not redistribute third-party datasets until their terms have been reviewed.
+
+
+## Diagnose repetition-counting errors
+
+```bash
+python scripts/analyze_rep_errors.py --predictions outputs/session_landmarks.jsonl --ground-truth data/annotations/session_ground_truth.csv --tolerance-ms 750 --context-window-ms 1000 --output outputs/session_error_analysis.json
+```
+
+The report classifies matched, extra, and missed rep events and attaches the nearest predicted phase snapshot as diagnostic context. Current ground-truth labels contain completion timestamps only, so phase context is not ground-truth phase evaluation. See [the error-analysis guide](docs/REP_ERROR_ANALYSIS.md).
