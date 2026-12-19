@@ -67,6 +67,7 @@ def audit_review_csv(path: Path) -> dict[str, Any]:
     unresolved: list[int] = []
     disagreement_reps: list[int] = []
     uncertain_reps: list[int] = []
+    uncertain_pending_reps: list[int] = []
     for row in rows:
         line = row["_line"]
         try:
@@ -125,6 +126,8 @@ def audit_review_csv(path: Path) -> dict[str, Any]:
         )
         if uncertain:
             uncertain_reps.append(rep_index)
+            if row["adjudication_status"] != "resolved":
+                uncertain_pending_reps.append(rep_index)
             if not row["uncertainty_reason"]:
                 errors.append(
                     f"Rep {rep_index}: uncertainty_reason is required for limited, partial, unclear, or unassessable reviews."
@@ -135,10 +138,10 @@ def audit_review_csv(path: Path) -> dict[str, Any]:
             "Adjudication remains unresolved for rep(s): "
             + ", ".join(str(value) for value in sorted(set(unresolved)))
         )
-    if uncertain_reps:
+    if uncertain_pending_reps:
         warnings.append(
-            "Rep(s) with uncertainty or limited assessability: "
-            + ", ".join(str(value) for value in sorted(set(uncertain_reps)))
+            "Rep(s) with uncertainty or limited assessability still requiring adjudication: "
+            + ", ".join(str(value) for value in sorted(set(uncertain_pending_reps)))
         )
     if not errors and not warnings:
         status = "review_workflow_complete"
