@@ -26,6 +26,15 @@ python scripts/annotate_reps.py --video data/videos/squat_001.mp4 --output data/
 
 Use SPACE to mark a completed repetition, Z to undo, J/L to move one frame, A/D to move ten frames, and Q to save and quit. See [the annotation guide](docs/MANUAL_REP_ANNOTATION.md) for the protocol and limitations.
 
+## Check independent annotation agreement
+
+Before treating manual labels as ground truth, compare two independent reviewers:
+```bash
+python scripts/compare_annotations.py --annotator-a data/annotations/squat_001_reviewer_a.csv --annotator-b data/annotations/squat_001_reviewer_b.csv --tolerance-ms 250 --output outputs/squat_001_agreement.json
+```
+
+Unmatched events are flagged for human adjudication. See [the annotation agreement protocol](docs/ANNOTATION_AGREEMENT.md). Agreement is not proof of correctness.
+
 ## Run the original OpenCV demo
 
 ~~~bash
