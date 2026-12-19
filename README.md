@@ -144,3 +144,7 @@ and [the draft protocol](exercises/validation/squat_movement_quality_v0.1.json).
 ## Squat reference data collection
 
 Before collecting reference videos, follow the [squat data collection and review protocol](docs/SQUAT_REFERENCE_DATA_COLLECTION.md). Use the neutral [per-repetition review template](data/annotations/squat_review_template.csv) for independent human review. The template records assessability and observable evidence only; it does not assign form-correctness labels. Keep identifiable videos, consent records, and identity keys outside this public repository.
+
+## Annotation review quality control
+
+Use the [two-reviewer annotation review QC guide](docs/ANNOTATION_REVIEW_QUALITY_CONTROL.md) and run `python scripts/audit_annotation_reviews.py --review-csv data/annotations/session_001_review.csv --output outputs/session_001_review_qc.json`. The audit checks workflow completeness only and never approves ground truth or movement quality.
