@@ -118,6 +118,22 @@ class SquatRepFeatureAccumulator:
         self.hip_asymmetry: list[float] = []
         self.frame_count = 0
 
+    @property
+    def is_active(self) -> bool:
+        return self.start_timestamp_ms is not None
+
+    def abort(self) -> None:
+        """Discard the in-progress repetition and all samples collected for it."""
+        self.start_timestamp_ms = None
+        self.last_timestamp_ms = None
+        self.phase_started_at_ms = None
+        self.current_phase = None
+        self.phase_durations = {}
+        self.samples = {joint: [] for joint in JOINTS}
+        self.knee_asymmetry = []
+        self.hip_asymmetry = []
+        self.frame_count = 0
+
     def start(self, timestamp_ms: int) -> None:
         timestamp = int(timestamp_ms)
         if timestamp < 0:
@@ -192,7 +208,7 @@ class SquatRepFeatureAccumulator:
                 "valid": bool(values),
             }
 
-        return {
+        result = {
             "feature_set": "squat_rep_summary_v0.1",
             "duration_ms": duration,
             "duration_seconds": duration / 1000.0,
@@ -210,3 +226,5 @@ class SquatRepFeatureAccumulator:
                 "No missing values are interpolated; summaries are not coaching recommendations.",
             ],
         }
+        self.abort()
+        return result
