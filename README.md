@@ -111,3 +111,8 @@ python scripts/evaluate_phase_detection.py --predictions outputs/session_landmar
 ```
 
 The report includes a frame-level confusion matrix, per-phase precision/recall/F1, interval temporal IoU, and boundary timing errors. The state mapping must be reviewed because model and manual phase vocabularies are not one-to-one. See [the phase evaluation guide](docs/PHASE_DETECTION_EVALUATION.md).
+
+
+## Squat state machine v0.2
+
+The squat state machine now emits explicit `setup`, `descent`, `bottom_transition`, `ascent`, and `return_to_top` phases. `waiting_for_top` remains an initialization/recovery state and is not scored. Use the reviewed v2 phase map at `data/annotations/phase_map_v2.json` when evaluating JSONL generated with state-machine v0.2 or later. See [the state-machine notes](docs/SQUAT_PHASES_AND_REP_TRACKING.md).
