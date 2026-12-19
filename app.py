@@ -12,7 +12,8 @@ from src.kinematics.biomechanical_features import (
     SquatRepFeatureAccumulator,
     extract_squat_biomechanical_features,
 )
-from src.kinematics.squat_state_machine import SquatRepCounter\nfrom src.ingestion.temporal_quality import audit_pose_stream, make_temporal_quality_record
+from src.kinematics.squat_state_machine import SquatRepCounter
+from src.ingestion.temporal_quality import audit_pose_stream, make_temporal_quality_record
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
@@ -86,7 +87,9 @@ def analyze_video(video_bytes, suffix, progress):
                         world_pose = result.pose_world_landmarks[0] if result.pose_world_landmarks else None
                         named_world = (mediapipe_landmarks_to_named(
                             world_pose, coordinate_space="mediapipe_world") if world_pose else {})
-                        quality_records.append(make_temporal_quality_record(\n                            frame_index - 1, timestamp_ms, named_world,\n                            pose_available=bool(named_world)))\n                        kinematics = extract_squat_kinematics(named_world)
+                        quality_records.append(make_temporal_quality_record(
+                            frame_index - 1, timestamp_ms, named_world,
+                            pose_available=bool(named_world)))\n                        kinematics = extract_squat_kinematics(named_world)
                         knees = kinematics["angles"]
                         bilateral_valid = knees["left_knee"]["valid"] and knees["right_knee"]["valid"]
                         bilateral_mean = ((knees["left_knee"]["value_degrees"] +
@@ -123,6 +126,8 @@ def analyze_video(video_bytes, suffix, progress):
                             "rep_tracking":rep_state})
                         label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
                     else:
+                        quality_records.append(make_temporal_quality_record(
+                            frame_index - 1, timestamp_ms, {}, pose_available=False))
                         rep_accumulator.abort()
                         last_frame_timestamp_ms = timestamp_ms
                         rep_state = rep_counter.update(None,timestamp_ms,valid=False)
@@ -146,9 +151,10 @@ def analyze_video(video_bytes, suffix, progress):
         finally:
             cap.release()
             writer.release()
+        quality_report = audit_pose_stream(quality_records)
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
-                frame_index, detected, rep_summaries)
+                frame_index, detected, rep_summaries, quality_report)
 st.set_page_config(page_title="FAIT | Exercise Intelligence", page_icon="🏃", layout="wide")
 st.markdown("""
 <style>
