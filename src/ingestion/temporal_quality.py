@@ -41,6 +41,10 @@ def audit_pose_stream(
     max_gap_ms: float | None = None,
     expected_landmarks: Iterable[str] | None = None,
     minimum_landmark_coverage: float | None = None,
+    min_visibility: float | None = None,
+    require_visibility: bool = False,
+    min_presence: float | None = None,
+    require_presence: bool = False,
 ) -> dict[str, Any]:
     """Audit ordering, frame-index gaps, cadence, pose availability and coverage.
 
@@ -56,6 +60,15 @@ def audit_pose_stream(
         minimum_landmark_coverage = float(minimum_landmark_coverage)
         if not math.isfinite(minimum_landmark_coverage) or not 0 <= minimum_landmark_coverage <= 1:
             raise ValueError("minimum_landmark_coverage must be in [0, 1]")
+    for value, name in ((min_visibility, "min_visibility"), (min_presence, "min_presence")):
+        if value is not None and (not math.isfinite(float(value)) or not 0 <= float(value) <= 1):
+            raise ValueError(f"{name} must be in [0, 1]")
+    if require_visibility and min_visibility is None:
+        raise ValueError("require_visibility needs min_visibility")
+    if require_presence and min_presence is None:
+        raise ValueError("require_presence needs min_presence")
+    if (min_visibility is not None or min_presence is not None) and expected_landmarks is None:
+        raise ValueError("confidence checks require expected_landmarks")
 
     rows = list(records)
     if not rows:
@@ -75,6 +88,12 @@ def audit_pose_stream(
     pose_missing_indices: list[int] = []
     landmark_counts: list[int] = []
     coverage_values: list[float] = []
+    visibility_coverage: list[float] = []
+    presence_coverage: list[float] = []
+    low_visibility: list[dict[str, Any]] = []
+    missing_visibility: list[dict[str, Any]] = []
+    low_presence: list[dict[str, Any]] = []
+    missing_presence: list[dict[str, Any]] = []
     expected_names = set(expected_landmarks) if expected_landmarks is not None else None
 
     for position, row in enumerate(rows):
@@ -111,10 +130,54 @@ def audit_pose_stream(
             raise ValueError(f"record {position} has pose_detected=false but landmarks")
         if not detected:
             pose_missing_indices.append(frame_index)
-        names = {item.get("name") for item in landmarks if isinstance(item, Mapping)}
+        by_name = {
+            item.get("name"): item for item in landmarks
+            if isinstance(item, Mapping) and isinstance(item.get("name"), str)
+        }
+        names = set(by_name)
         landmark_counts.append(len(names))
         if expected_names is not None:
             coverage_values.append(len(expected_names.intersection(names)) / len(expected_names) if expected_names else 1.0)
+            if min_visibility is not None:
+                valid_visibility = 0
+                for name in expected_names:
+                    point = by_name.get(name)
+                    value = point.get("visibility") if isinstance(point, Mapping) else None
+                    if value is None:
+                        if require_visibility:
+                            missing_visibility.append({"record_position": position, "frame_index": frame_index, "landmark": name})
+                        continue
+                    try:
+                        confidence = float(value)
+                    except (TypeError, ValueError):
+                        confidence = float("nan")
+                    if not math.isfinite(confidence) or not 0 <= confidence <= 1:
+                        missing_visibility.append({"record_position": position, "frame_index": frame_index, "landmark": name})
+                    elif confidence < min_visibility:
+                        low_visibility.append({"record_position": position, "frame_index": frame_index, "landmark": name, "value": confidence})
+                    else:
+                        valid_visibility += 1
+                visibility_coverage.append(valid_visibility / len(expected_names) if expected_names else 1.0)
+            if min_presence is not None:
+                valid_presence = 0
+                for name in expected_names:
+                    point = by_name.get(name)
+                    value = point.get("presence") if isinstance(point, Mapping) else None
+                    if value is None:
+                        if require_presence:
+                            missing_presence.append({"record_position": position, "frame_index": frame_index, "landmark": name})
+                        continue
+                    try:
+                        confidence = float(value)
+                    except (TypeError, ValueError):
+                        confidence = float("nan")
+                    if not math.isfinite(confidence) or not 0 <= confidence <= 1:
+                        missing_presence.append({"record_position": position, "frame_index": frame_index, "landmark": name})
+                    elif confidence < min_presence:
+                        low_presence.append({"record_position": position, "frame_index": frame_index, "landmark": name, "value": confidence})
+                    else:
+                        valid_presence += 1
+                presence_coverage.append(valid_presence / len(expected_names) if expected_names else 1.0)
 
     median_interval = _percentile(intervals, 0.5)
     mean_interval = sum(intervals) / len(intervals) if intervals else None
@@ -133,6 +196,8 @@ def audit_pose_stream(
         if max_gap_ms is not None and interval > max_gap_ms
     ]
     mean_coverage = sum(coverage_values) / len(coverage_values) if coverage_values else None
+    mean_visibility_coverage = sum(visibility_coverage) / len(visibility_coverage) if visibility_coverage else None
+    mean_presence_coverage = sum(presence_coverage) / len(presence_coverage) if presence_coverage else None
     issues: list[str] = []
     if len(rows) < 2:
         issues.append("fewer_than_two_frames")
@@ -148,6 +213,14 @@ def audit_pose_stream(
         issues.append("cadence_deviates_from_configured_fps")
     if minimum_landmark_coverage is not None and mean_coverage is not None and mean_coverage < minimum_landmark_coverage:
         issues.append("mean_landmark_coverage_below_configured_minimum")
+    if low_visibility:
+        issues.append("landmark_visibility_below_configured_minimum")
+    if missing_visibility:
+        issues.append("required_landmark_visibility_missing")
+    if low_presence:
+        issues.append("landmark_presence_below_configured_minimum")
+    if missing_presence:
+        issues.append("required_landmark_presence_missing")
 
     status = "stream_usable_for_measurements"
     if len(rows) < 2:
@@ -200,6 +273,26 @@ def audit_pose_stream(
             "minimum_configured_ratio": minimum_landmark_coverage,
             "mean_landmarks_per_frame": sum(landmark_counts) / len(landmark_counts),
         },
+        "confidence_quality": {
+            "visibility": {
+                "minimum_configured": min_visibility,
+                "required": require_visibility,
+                "mean_coverage_ratio": mean_visibility_coverage,
+                "low_confidence_count": len(low_visibility),
+                "low_confidence_observations": low_visibility,
+                "missing_count": len(missing_visibility),
+                "missing_observations": missing_visibility,
+            },
+            "presence": {
+                "minimum_configured": min_presence,
+                "required": require_presence,
+                "mean_coverage_ratio": mean_presence_coverage,
+                "low_confidence_count": len(low_presence),
+                "low_confidence_observations": low_presence,
+                "missing_count": len(missing_presence),
+                "missing_observations": missing_presence,
+            },
+        },
         "issues": issues,
         "limitations": limitations,
     }
@@ -238,6 +331,12 @@ def make_temporal_quality_record(
                 if not math.isfinite(coordinate):
                     raise ValueError(f"landmark {name}.{axis} must be finite")
                 point[axis] = coordinate
+            for confidence_key in ("visibility", "presence"):
+                if values.get(confidence_key) is not None:
+                    confidence = float(values[confidence_key])
+                    if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+                        raise ValueError(f"landmark {name}.{confidence_key} must be finite and in [0, 1]")
+                    point[confidence_key] = confidence
             points.append(point)
         if not points:
             raise ValueError("pose_available requires at least one named landmark")
