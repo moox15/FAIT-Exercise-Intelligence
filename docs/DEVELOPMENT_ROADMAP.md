@@ -99,3 +99,9 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Preserve coordinate values and record source/ingestion provenance without implicit transforms
 - [ ] Add provider-specific adapters and verify topology/units against real source exports
 - [ ] Run ingestion tests and round-trip checks in the target environment
+### Provider-specific pose adapters (v0.1)
+- [x] Add explicit MediaPipe Pose 33 index/name mapping
+- [x] Add generic indexed-topology adapter with missing/unused landmark report
+- [x] Preserve source indices through canonical record normalization
+- [ ] Select and document a second provider's exact topology before adding its mapping
+- [ ] Verify provider mappings and units against real source exports and execute tests
