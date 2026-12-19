@@ -71,3 +71,12 @@ inspection. A separate JSON report is downloadable. This session-level gate
 does not rewrite the JSONL, alter the independent safety gate, or validate
 exercise form. The current app timestamp generation still uses a constant-FPS
 timeline; variable-frame-rate support requires timestamp-aware decoding.
+
+
+For the current squat kinematics path, the in-app audit additionally requires
+all eight named landmarks used by the four angle triplets:
+left/right shoulder, hip, knee, and ankle. The configured mean coverage
+threshold is 1.0 for this initial conservative gate. This is a declared
+requirement of the current feature set, not a universal threshold for other
+exercises or future indicators. If a different exercise is selected, its
+required landmark set must be defined separately.
