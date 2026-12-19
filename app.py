@@ -384,7 +384,10 @@ if analyze and uploaded is not None:
                 "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
                 "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state,
                 "rep_summaries":rep_summaries,"quality_report":quality_report}
-        except Exception as exc: st.exception(exc)
+        except Exception as exc:
+            st.error("تعذّر تحليل الفيديو. تأكد من صيغة الملف وسلامته ثم حاول مرة أخرى.")
+            with st.expander("تفاصيل تقنية للمراجعة"):
+                st.code(str(exc))
 
 result = st.session_state.get("analysis")
 if result:
