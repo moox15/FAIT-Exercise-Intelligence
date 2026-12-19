@@ -104,3 +104,77 @@ def test_in_app_quality_record_does_not_claim_measurement_pose_without_world_poi
     record = make_temporal_quality_record(0, 0, {}, pose_available=False)
     assert record["pose_detected"] is False
     assert record["landmarks"] == []
+
+
+CONFIDENCE_NAMES = ("left_knee", "right_knee")
+
+
+def confidence_frame(index, timestamp, values):
+    landmarks = [
+        {"name": name, "x": 0.1, "y": 0.2, "z": 0.3, **confidence}
+        for name, confidence in values.items()
+    ]
+    return normalize_pose_record({
+        "frame_index": index, "timestamp_ms": timestamp,
+        "pose_detected": True, "landmarks": landmarks,
+    }, META)
+
+
+def test_visibility_below_threshold_requires_review():
+    rows = [
+        confidence_frame(0, 0, {"left_knee": {"visibility": 0.9}, "right_knee": {"visibility": 0.8}}),
+        confidence_frame(1, 33, {"left_knee": {"visibility": 0.4}, "right_knee": {"visibility": 0.8}}),
+    ]
+    report = audit_pose_stream(
+        rows, expected_landmarks=CONFIDENCE_NAMES,
+        min_visibility=0.5, require_visibility=True,
+    )
+    assert report["status"] == "review_required"
+    assert report["confidence_quality"]["visibility"]["low_confidence_count"] == 1
+    assert "landmark_visibility_below_configured_minimum" in report["issues"]
+
+
+def test_missing_required_visibility_requires_review():
+    rows = [
+        confidence_frame(0, 0, {"left_knee": {"visibility": 0.9}, "right_knee": {}}),
+        confidence_frame(1, 33, {"left_knee": {"visibility": 0.9}, "right_knee": {"visibility": 0.8}}),
+    ]
+    report = audit_pose_stream(
+        rows, expected_landmarks=CONFIDENCE_NAMES,
+        min_visibility=0.5, require_visibility=True,
+    )
+    assert report["confidence_quality"]["visibility"]["missing_count"] == 1
+    assert "required_landmark_visibility_missing" in report["issues"]
+
+
+def test_presence_threshold_is_optional_and_checked_when_supplied():
+    rows = [
+        confidence_frame(0, 0, {"left_knee": {"presence": 0.4}, "right_knee": {"presence": 0.9}}),
+        confidence_frame(1, 33, {"left_knee": {"presence": 0.8}, "right_knee": {"presence": 0.9}}),
+    ]
+    report = audit_pose_stream(
+        rows, expected_landmarks=CONFIDENCE_NAMES,
+        min_presence=0.5,
+    )
+    assert report["confidence_quality"]["presence"]["low_confidence_count"] == 1
+    assert "landmark_presence_below_configured_minimum" in report["issues"]
+
+
+def test_confidence_gate_requires_expected_landmark_set():
+    with pytest.raises(ValueError, match="expected_landmarks"):
+        audit_pose_stream([frame(0, 0), frame(1, 33)], min_visibility=0.5)
+
+
+def test_quality_record_preserves_and_validates_confidence():
+    from src.ingestion.temporal_quality import make_temporal_quality_record
+
+    record = make_temporal_quality_record(
+        0, 0, {"left_knee": {"x": 0.1, "y": 0.2, "z": 0.3, "visibility": 0.7}},
+        pose_available=True,
+    )
+    assert record["landmarks"][0]["visibility"] == 0.7
+    with pytest.raises(ValueError, match="visibility"):
+        make_temporal_quality_record(
+            0, 0, {"left_knee": {"x": 0.1, "y": 0.2, "z": 0.3, "visibility": 1.5}},
+            pose_available=True,
+        )
