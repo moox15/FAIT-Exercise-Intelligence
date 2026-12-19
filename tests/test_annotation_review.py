@@ -6,6 +6,8 @@ def valid_record():
         "session_id": "session_pseudo_001",
         "exercise_id": "bodyweight_squat",
         "rep_index": 1,
+        "rep_start_timestamp_ms": 1000,
+        "rep_end_timestamp_ms": 2500,
         "protocol_version": "squat_form_v0.1-draft",
         "clip_quality": "assessable",
         "consent_for_research": True,
