@@ -207,3 +207,7 @@ eight squat kinematic landmarks. The current prototype requires a visibility
 value of at least 0.5 for each required point; missing confidence values cause
 review rather than being assumed reliable. Presence confidence can be audited
 when explicitly configured.
+
+Provider adapters also reject malformed non-finite coordinates and invalid
+supplied confidence values instead of silently discarding them. The session
+report exposes visibility coverage and low/missing confidence observations.
