@@ -80,3 +80,21 @@ threshold is 1.0 for this initial conservative gate. This is a declared
 requirement of the current feature set, not a universal threshold for other
 exercises or future indicators. If a different exercise is selected, its
 required landmark set must be defined separately.
+
+
+## Landmark confidence gate v0.1
+
+The in-app squat audit checks visibility for the same eight required landmarks
+used by the current angle feature set. It requires each landmark to expose a
+valid visibility value and meet the explicitly configured minimum of 0.5.
+This aligns the session-level gate with the existing angle calculator's
+visibility cutoff. Missing visibility is not treated as high confidence:
+the session is sent for review. Low visibility and missing visibility are
+reported separately with frame and landmark references.
+
+Presence confidence is supported as an optional audit criterion, but is not
+required by the current app because the current kinematics path explicitly
+uses the visibility threshold. No confidence values are invented, imputed,
+or averaged across joints to hide a low-confidence required landmark.
+These are operational settings for this current prototype, not universal
+biomechanical thresholds.
