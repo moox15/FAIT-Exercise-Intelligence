@@ -8,6 +8,10 @@ import streamlit as st
 
 from src.pose.landmark_adapter import mediapipe_landmarks_to_named
 from src.kinematics.exercise_features import extract_squat_kinematics
+from src.kinematics.biomechanical_features import (
+    SquatRepFeatureAccumulator,
+    extract_squat_biomechanical_features,
+)
 from src.kinematics.squat_state_machine import SquatRepCounter
 
 ROOT = Path(__file__).resolve().parent
@@ -54,7 +58,9 @@ def analyze_video(video_bytes, suffix, progress):
             raise RuntimeError("تعذّر إنشاء الفيديو الناتج.")
         records, detected, frame_index = [], 0, 0
         rep_counter = SquatRepCounter()
-        start = time.perf_counter()
+        rep_accumulator = SquatRepFeatureAccumulator()
+        rep_summaries = []
+        previous_feature_record = None
         options = mp.tasks.vision.PoseLandmarkerOptions(
             base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
             running_mode=mp.tasks.vision.RunningMode.VIDEO, num_poses=1,
@@ -66,8 +72,9 @@ def analyze_video(video_bytes, suffix, progress):
                     ok, frame = cap.read()
                     if not ok: break
                     frame_index += 1
-                    timestamp_ms = max(int((time.perf_counter() - start) * 1000),
-                                       frame_index * max(1, int(1000 / fps)))
+                    # Use the video's constant-FPS timeline, not processing wall-clock time.
+                    # Variable-frame-rate videos require timestamp-aware preprocessing.
+                    timestamp_ms = int((frame_index - 1) * 1000.0 / fps)
                     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     result = landmarker.detect_for_video(
                         mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), timestamp_ms)
@@ -85,18 +92,39 @@ def analyze_video(video_bytes, suffix, progress):
                                            knees["right_knee"]["value_degrees"]) / 2.0
                                           if bilateral_valid else None)
                         rep_state = rep_counter.update(bilateral_mean,timestamp_ms,valid=bilateral_valid)
-                        records.append({"schema_version":"0.3","frame_index":frame_index,
+                        biomechanical = extract_squat_biomechanical_features(
+                            kinematics, timestamp_ms, previous=previous_feature_record)
+                        previous_feature_record = {
+                            "timestamp_ms": timestamp_ms,
+                            "features": biomechanical,
+                        }
+                        if rep_state["event"] == "descent_started":
+                            rep_accumulator.start(timestamp_ms)
+                        if rep_accumulator.start_timestamp_ms is not None:
+                            rep_accumulator.update(timestamp_ms, rep_state["phase"], biomechanical)
+                        if rep_state["event"] == "rep_completed":
+                            rep_summaries.append(rep_accumulator.finish(timestamp_ms))
+                        records.append({"schema_version":"0.4","frame_index":frame_index,
                             "timestamp_ms":timestamp_ms,"pose_provider":"mediapipe_pose_landmarker",
                             "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
                             "landmarks":[landmark_record(i, lm) for i, lm in enumerate(pose)],
-                            "kinematics":kinematics,"rep_tracking":rep_state})
+                            "kinematics":kinematics,"biomechanical_features":biomechanical,
+                            "rep_tracking":rep_state})
                         label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
                     else:
                         rep_state = rep_counter.update(None,timestamp_ms,valid=False)
-                        records.append({"schema_version":"0.3","frame_index":frame_index,
+                        invalid_kinematics = {"angles": {}}
+                        biomechanical = extract_squat_biomechanical_features(
+                            invalid_kinematics, timestamp_ms, previous=previous_feature_record)
+                        previous_feature_record = {
+                            "timestamp_ms": timestamp_ms,
+                            "features": biomechanical,
+                        }
+                        records.append({"schema_version":"0.4","frame_index":frame_index,
                             "timestamp_ms":timestamp_ms,"pose_provider":"mediapipe_pose_landmarker",
                             "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
-                            "pose_detected":False,"rep_tracking":rep_state})
+                            "pose_detected":False,"biomechanical_features":biomechanical,
+                            "rep_tracking":rep_state})
                         label, color = "NO POSE DETECTED", (80, 170, 240)
                     cv2.rectangle(frame, (0,0), (width,46), (20,27,43), -1)
                     cv2.putText(frame, label, (16,30), cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2, cv2.LINE_AA)
@@ -164,7 +192,7 @@ if analyze and uploaded is not None:
     else:
         progress = st.progress(0, text="جاري تحليل الفيديو...")
         try:
-            video_data, jsonl_data, frames, detected = analyze_video(
+            video_data, jsonl_data, frames, detected, rep_summaries = analyze_video(
                 uploaded.getvalue(), Path(uploaded.name).suffix.lower() or ".mp4", progress.progress)
             progress.progress(1.0, text="اكتمل التحليل")
             valid_kinematics = []
@@ -178,7 +206,8 @@ if analyze and uploaded is not None:
                 if record.get("rep_tracking"): latest_rep_state = record["rep_tracking"]
             st.session_state["analysis"] = {"video":video_data,"jsonl":jsonl_data,
                 "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
-                "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state}
+                "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state,
+                "rep_summaries":rep_summaries}
         except Exception as exc: st.exception(exc)
 
 result = st.session_state.get("analysis")
@@ -196,6 +225,33 @@ if result:
     rep_col.metric("التكرارات المكتملة", rep_state.get("rep_count", 0))
     phase_col.metric("مرحلة الحركة", rep_state.get("phase", "غير متاح"))
     st.caption("العدّ تجريبي ويعتمد على متوسط زاويتي الركبتين وحدود قابلة للضبط؛ لم يُعتمد بعد على فيديوهات مرجعية.")
+    st.markdown("### 📈 ملخص القياسات لكل تكرار مكتمل")
+    rep_summaries = result.get("rep_summaries", [])
+    if rep_summaries:
+        for index, summary in enumerate(rep_summaries, start=1):
+            with st.expander(f"التكرار {index} · {summary['duration_seconds']:.2f} ثانية"):
+                st.write("مدة الحركة:", f"{summary['duration_seconds']:.2f} ثانية")
+                st.write("مدد المراحل (ms):", summary["phase_durations_ms"])
+                rom_rows = []
+                for joint, item in summary["range_of_motion"].items():
+                    rom_rows.append({
+                        "المفصل": joint,
+                        "ROM (درجة)": (round(item["range_degrees"], 1)
+                                      if item["valid"] else "غير كافٍ"),
+                        "العينات الصالحة": item["valid_sample_count"],
+                    })
+                st.dataframe(rom_rows, use_container_width=True, hide_index=True)
+                knee_summary = summary["bilateral_asymmetry_summary"]["knee"]
+                hip_summary = summary["bilateral_asymmetry_summary"]["hip"]
+                st.write("متوسط الفرق المطلق للركبتين:",
+                         f"{knee_summary['mean_absolute_difference_degrees']:.1f}°"
+                         if knee_summary["valid"] else "غير متاح")
+                st.write("متوسط الفرق المطلق للوركين:",
+                         f"{hip_summary['mean_absolute_difference_degrees']:.1f}°"
+                         if hip_summary["valid"] else "غير متاح")
+    else:
+        st.info("لم يتم تسجيل تكرار مكتمل صالح لعرض ملخص قياس.")
+    st.caption("هذه قياسات هندسية وصفية وليست حكمًا على جودة الأداء أو تشخيصًا أو توصية تدريبية.")
     st.markdown("### 🎥 الفيديو بعد إظهار نقاط الجسم")
     st.video(result["video"])
     d1,d2 = st.columns(2)
