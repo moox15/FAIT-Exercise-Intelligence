@@ -228,3 +228,8 @@ Corrective posture feedback and form verdicts remain disabled because the squat 
 ## Arabic-first trainee interface
 
 The trainee-facing Streamlit UI is Arabic-only for visible labels and right-to-left layout. Exercise names, camera options, quality warnings, metrics, tables, and download actions are displayed in Arabic. The annotated MP4 uses Arabic status, rep-count, and movement-phase overlays through Pillow and an Arabic-capable system font. See [Arabic Interface Requirements](docs/ARABIC_INTERFACE.md).
+
+
+## Unified session validation pipeline
+
+The video workflow combines the temporal pose-stream audit and camera/framing audit into one conservative session decision. Experimental measurement displays are allowed only when both component checks explicitly pass. Unknown or review statuses fail closed. This is a data-quality gate only: it does not validate exercise form or replace the independent safety gate. The Arabic UI shows the combined status and issue explanations. See [Unified Session Validation](docs/UNIFIED_SESSION_VALIDATION.md).
