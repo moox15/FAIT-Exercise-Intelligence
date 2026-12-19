@@ -52,7 +52,7 @@ class SquatRepCounter:
             "smoothed_knee_angle_degrees": angle,
             "event": event,
             "method": "bilateral_knee_angle_temporal_state_machine",
-            "state_machine_version": "0.2",
+            "state_machine_version": "0.3",
             "assessment_status": "experimental_rep_tracking_not_form_assessment",
         }
 
