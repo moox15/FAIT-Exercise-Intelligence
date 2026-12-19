@@ -8,6 +8,7 @@ import streamlit as st
 
 from src.pose.landmark_adapter import mediapipe_landmarks_to_named
 from src.kinematics.exercise_features import extract_squat_kinematics
+from src.kinematics.squat_state_machine import SquatRepCounter
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "pose_landmarker_lite.task"
@@ -52,6 +53,7 @@ def analyze_video(video_bytes, suffix, progress):
             cap.release()
             raise RuntimeError("تعذّر إنشاء الفيديو الناتج.")
         records, detected, frame_index = [], 0, 0
+        rep_counter = SquatRepCounter()
         start = time.perf_counter()
         options = mp.tasks.vision.PoseLandmarkerOptions(
             base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
@@ -77,13 +79,25 @@ def analyze_video(video_bytes, suffix, progress):
                         named_world = (mediapipe_landmarks_to_named(
                             world_pose, coordinate_space="mediapipe_world") if world_pose else {})
                         kinematics = extract_squat_kinematics(named_world)
-                        records.append({"schema_version":"0.2","frame_index":frame_index,
+                        knees = kinematics["angles"]
+                        bilateral_valid = knees["left_knee"]["valid"] and knees["right_knee"]["valid"]
+                        bilateral_mean = ((knees["left_knee"]["value_degrees"] +
+                                           knees["right_knee"]["value_degrees"]) / 2.0
+                                          if bilateral_valid else None)
+                        rep_state = rep_counter.update(bilateral_mean,timestamp_ms,valid=bilateral_valid)
+                        records.append({"schema_version":"0.3","frame_index":frame_index,
                             "timestamp_ms":timestamp_ms,"pose_provider":"mediapipe_pose_landmarker",
                             "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
                             "landmarks":[landmark_record(i, lm) for i, lm in enumerate(pose)],
-                            "kinematics":kinematics})
+                            "kinematics":kinematics,"rep_tracking":rep_state})
                         label, color = "POSE DETECTED | 33 LANDMARKS", (70, 220, 150)
-                    else: label, color = "NO POSE DETECTED", (80, 170, 240)
+                    else:
+                        rep_state = rep_counter.update(None,timestamp_ms,valid=False)
+                        records.append({"schema_version":"0.3","frame_index":frame_index,
+                            "timestamp_ms":timestamp_ms,"pose_provider":"mediapipe_pose_landmarker",
+                            "landmark_schema":"mediapipe_pose_33","coordinate_space":"image_normalized",
+                            "pose_detected":False,"rep_tracking":rep_state})
+                        label, color = "NO POSE DETECTED", (80, 170, 240)
                     cv2.rectangle(frame, (0,0), (width,46), (20,27,43), -1)
                     cv2.putText(frame, label, (16,30), cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2, cv2.LINE_AA)
                     writer.write(frame)
@@ -158,9 +172,13 @@ if analyze and uploaded is not None:
                 kin = json.loads(line).get("kinematics", {})
                 if kin.get("valid"):
                     valid_kinematics.append(kin)
+            latest_rep_state = {"rep_count":0,"phase":"waiting_for_top"}
+            for line in jsonl_data.splitlines():
+                record = json.loads(line)
+                if record.get("rep_tracking"): latest_rep_state = record["rep_tracking"]
             st.session_state["analysis"] = {"video":video_data,"jsonl":jsonl_data,
                 "frames":frames,"detected":detected,"name":Path(uploaded.name).stem,
-                "valid_kinematics":valid_kinematics}
+                "valid_kinematics":valid_kinematics,"rep_state":latest_rep_state}
         except Exception as exc: st.exception(exc)
 
 result = st.session_state.get("analysis")
@@ -172,6 +190,12 @@ if result:
     a.markdown(f'<div class="metric"><small>إجمالي الفريمات</small><strong>{result["frames"]:,}</strong></div>', unsafe_allow_html=True)
     b.markdown(f'<div class="metric"><small>فريمات ظهر فيها الجسم</small><strong>{result["detected"]:,}</strong></div>', unsafe_allow_html=True)
     c.markdown(f'<div class="metric"><small>نسبة اكتشاف الـPose</small><strong>{ratio:.1f}%</strong></div>', unsafe_allow_html=True)
+    rep_state = result.get("rep_state", {})
+    st.markdown("### 🔁 تتبّع التكرارات (تجريبي)")
+    rep_col, phase_col = st.columns(2)
+    rep_col.metric("التكرارات المكتملة", rep_state.get("rep_count", 0))
+    phase_col.metric("مرحلة الحركة", rep_state.get("phase", "غير متاح"))
+    st.caption("العدّ تجريبي ويعتمد على متوسط زاويتي الركبتين وحدود قابلة للضبط؛ لم يُعتمد بعد على فيديوهات مرجعية.")
     st.markdown("### 🎥 الفيديو بعد إظهار نقاط الجسم")
     st.video(result["video"])
     d1,d2 = st.columns(2)
