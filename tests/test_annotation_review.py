@@ -4,6 +4,8 @@ from src.dataset.annotation_review import audit_rep_annotation
 def valid_record():
     return {
         "session_id": "session_pseudo_001",
+        "participant_id": "participant_pseudo_001",
+        "split": "train",
         "exercise_id": "bodyweight_squat",
         "rep_index": 1,
         "rep_start_timestamp_ms": 1000,
