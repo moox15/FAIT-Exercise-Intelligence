@@ -82,6 +82,19 @@
 
 All example values are synthetic placeholders, not real participant data.
 
+
+### Manual movement-phase interval annotation
+
+The phase annotator writes one CSV row per reviewed interval:
+
+```csv
+rep_index,phase,start_ms,end_ms,annotator_id,protocol_version,notes
+1,descent,900,1500,reviewer_pseudo_01,phase-v1,
+1,bottom_transition,1500,1700,reviewer_pseudo_01,phase-v1,
+```
+
+Allowed initial phase labels: `setup`, `descent`, `bottom_transition`, `ascent`, and `return_to_top`. Start timestamps are inclusive and end timestamps are exclusive boundaries. Intervals may touch but must not overlap. Missing phases and gaps are allowed and must be reviewed; they are not automatically inferred. Use pseudonymous annotator IDs. These are manual labels and must remain separate from model predictions.
+
 ## 3. Required metadata
 Every dataset ingestion must include source, version, license, source skeleton format, coordinate system, units, participant split, preprocessing version, and annotation provenance.
 
