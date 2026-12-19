@@ -142,3 +142,10 @@ Add new exercise families only when their definitions, required views, data sour
 - [ ] Implement a streaming live-camera runtime and bounded-latency event delivery
 - [ ] Validate rep counting on consented reference videos before enabling any form-quality labels
 - [ ] Complete expert-reviewed indicator definitions and participant-independent validation before corrective voice coaching
+
+
+### Arabic-first user interface
+- [x] Set the trainee-facing Streamlit interface to Arabic with right-to-left layout
+- [x] Translate exercise choices, camera choices, metrics, warnings, and download actions
+- [x] Render Arabic status, rep-count, and movement-phase labels on annotated video using Pillow and Arabic-capable fonts
+- [ ] Visually verify Arabic shaping and layout on the target Windows laptop and a Linux deployment
