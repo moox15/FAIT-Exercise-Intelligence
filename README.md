@@ -281,3 +281,26 @@ Fitness-AQA access route, and the exclusion rationale for weak/synthetic labels.
 The [reviewer qualification register template](data/annotations/reviewer_qualification_register_template.csv)
 defines two independent reviewers and one adjudicator. Keep actual names,
 credentials, and contact details in restricted project records, never in this repo.
+
+
+## UI-PRMD Vicon ingestion and feature extraction
+
+The first Vicon adapter supports paired UI-PRMD position and angle files for
+Deep Squat recordings. It validates 117 finite values per frame, decodes the
+39 marker XYZ triplets and 39 joint Euler Y-X-Z triplets, and checks paired
+frame counts. See [Vicon ingestion](docs/UI_PRMD_VICON_INGESTION.md).
+
+Extract frame-level features from one paired recording:
+
+```bash
+python -m src.ingestion.ui_prmd_features \
+  --positions data/external/ui_prmd/m01_s01_e02_positions.txt \
+  --angles data/external/ui_prmd/m01_s01_e02_angles.txt \
+  --output-dir outputs/ui_prmd
+```
+
+The CSV contains source marker coordinates, nominal per-marker velocities,
+source Euler components, and selected marker-to-marker distances. It does not
+infer anatomical knee/hip angles, movement correctness, or training labels.
+The first-frame velocity is initialized to zero. Keep participant-level splits
+separate to prevent leakage. See [feature extraction details](docs/UI_PRMD_VICON_FEATURES.md).
