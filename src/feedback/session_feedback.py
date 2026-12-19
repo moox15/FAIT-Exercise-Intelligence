@@ -114,19 +114,15 @@ def build_feedback_audio(feedback: dict[str, Any], *, sample_rate: int = 16000) 
         events.append((item.get("timestamp_ms", 0), "tracking"))
     events.sort(key=lambda item: (item[0] if isinstance(item[0], int) else 0, item[1]))
 
-    previous_timestamp = 0
-    for timestamp, kind in events:
-        timestamp = timestamp if isinstance(timestamp, int) and timestamp >= 0 else previous_timestamp
-        gap = max(0.0, min((timestamp - previous_timestamp) / 1000.0, 2.0))
-        silence(gap)
+    # This is a compact post-analysis cue sequence, not a synchronized live soundtrack.
+    for _, kind in events:
         if kind == "rep":
             tone(880.0, 0.16)
         else:
             tone(440.0, 0.10)
             silence(0.06)
             tone(440.0, 0.10)
-        silence(0.12)
-        previous_timestamp = timestamp
+        silence(0.18)
 
     if not samples:
         silence(0.1)
