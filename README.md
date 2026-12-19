@@ -129,3 +129,14 @@ and displays summaries for algorithmically completed squat reps. Timestamps use
 a constant-FPS frame timeline; variable-frame-rate video needs preprocessing.
 These are descriptive measurements only, not validated form assessments.
 See [the feature-engine protocol](docs/BIOMECHANICAL_FEATURES.md).
+
+
+## Squat movement-quality validation framework
+
+The first validation framework is intentionally a gate, not a form scorer.
+Candidate indicators remain measurement-only until their rationale, annotation
+protocol, participant-independent validation, expert review, and report are
+complete. The gate can return only `cannot_assess` or
+`eligible_for_human_review`; automated feedback and aggregate form scores
+remain disabled. See [the validation framework](docs/SQUAT_MOVEMENT_QUALITY_VALIDATION.md)
+and [the draft protocol](exercises/validation/squat_movement_quality_v0.1.json).
