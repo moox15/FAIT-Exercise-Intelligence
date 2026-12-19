@@ -472,7 +472,21 @@ st.markdown("---")
 if st.session_state.get("fait_live_report"):
     live_report = st.session_state["fait_live_report"]
     st.markdown("## 📋 تقرير التمرين اللايف")
-    st.caption("ملخص الجلسة الأخيرة المحفوظة داخل هذه المحادثة/جلسة التطبيق. القياسات تجريبية ولا تمثل تقييمًا لصحة الأداء.")
+    live_assessment = build_squat_assessment_report(
+        rep_summaries=[],
+        completed_rep_count=int(live_report.get("rep_count", 0)),
+        quality_status="unknown",
+        source="live_camera",
+    )
+    st.markdown("### 🧠 هل تمرّنت بشكل صحيح؟")
+    st.warning("**" + live_assessment["overall_label_ar"] + "**")
+    st.write(live_assessment["summary_ar"])
+    live_assess_cols = st.columns(3)
+    live_assess_cols[0].metric("العدات المسجلة", live_assessment["completed_rep_count"])
+    live_assess_cols[1].metric("عدات تم تقييمها", 0)
+    live_assess_cols[2].metric("حالة النموذج", "غير معتمد")
+    st.caption(live_assessment["next_step_ar"])
+    st.caption("ملخص الجلسة الأخيرة محفوظ داخل جلسة التطبيق. القياسات تجريبية ولا تمثل تقييمًا لصحة الأداء.")
     rep_total = int(live_report.get("rep_count", 0))
     detected = int(live_report.get("detected_frames", 0))
     processed = int(live_report.get("processed_frames", 0))
@@ -516,6 +530,7 @@ if st.session_state.get("fait_live_report"):
             } for event in live_events], use_container_width=True, hide_index=True)
         else:
             st.write("لا توجد أحداث مسجلة.")
+    live_report["assessment_report"] = live_assessment
     report_json = json.dumps(live_report, ensure_ascii=False, indent=2)
     st.download_button(
         "⬇️ تحميل تقرير الجلسة (JSON)", report_json,
