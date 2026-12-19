@@ -204,7 +204,7 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
         camera_report = audit_camera_view(
             camera_frames,
             declared_view=declared_camera_view,
-            allowed_views=("side",),
+            allowed_views=("side", "front"),
             required_landmarks=(
                 "left_shoulder", "right_shoulder",
                 "left_hip", "right_hip",
