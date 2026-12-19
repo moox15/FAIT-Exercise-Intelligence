@@ -99,7 +99,8 @@ def _derive_prediction_segments(records: list[dict[str, Any]], phase_map: dict[s
 
         if label is None:
             if current is not None:
-                flush(current["last_ms"] + 1)
+                gap = timestamp - current["last_ms"]
+                flush(timestamp if 0 < gap <= max_gap_ms else current["last_ms"] + 1)
             continue
 
         if current is None:
