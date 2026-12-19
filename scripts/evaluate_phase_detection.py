@@ -79,35 +79,49 @@ def _prediction_at(records: list[dict[str, Any]], timestamp: int,
 
 def _derive_prediction_segments(records: list[dict[str, Any]], phase_map: dict[str, str],
                                 max_gap_ms: int) -> list[dict[str, Any]]:
-    samples = []
-    for record in records:
-        tracking = record.get("rep_tracking") or {}
-        if tracking.get("valid") is not True:
-            continue
-        raw_phase = tracking.get("phase")
-        label = phase_map.get(raw_phase) if raw_phase else None
-        if label:
-            samples.append({"timestamp_ms": _timestamp(record), "phase": label})
     segments: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
-    for sample in samples:
-        if current is None:
-            current = {"phase": sample["phase"], "start_ms": sample["timestamp_ms"],
-                       "last_ms": sample["timestamp_ms"], "sample_count": 1}
-            continue
-        gap = sample["timestamp_ms"] - current["last_ms"]
-        if sample["phase"] == current["phase"] and gap <= max_gap_ms:
-            current["last_ms"] = sample["timestamp_ms"]
-            current["sample_count"] += 1
-        else:
-            if current["sample_count"] >= 2:
-                segments.append({**current, "end_ms": current["last_ms"] + 1})
-            current = {"phase": sample["phase"], "start_ms": sample["timestamp_ms"],
-                       "last_ms": sample["timestamp_ms"], "sample_count": 1}
-    if current is not None and current["sample_count"] >= 2:
-        segments.append({**current, "end_ms": current["last_ms"] + 1})
-    return segments
 
+    def flush(end_ms: int) -> None:
+        nonlocal current
+        if current is not None and current["sample_count"] >= 2 and end_ms > current["start_ms"]:
+            segments.append({
+                "phase": current["phase"], "start_ms": current["start_ms"],
+                "end_ms": end_ms, "sample_count": current["sample_count"],
+            })
+        current = None
+
+    for record in records:
+        timestamp = _timestamp(record)
+        tracking = record.get("rep_tracking") or {}
+        raw_phase = tracking.get("phase")
+        label = phase_map.get(raw_phase) if tracking.get("valid") is True and raw_phase else None
+
+        if label is None:
+            if current is not None:
+                flush(current["last_ms"] + 1)
+            continue
+
+        if current is None:
+            current = {"phase": label, "start_ms": timestamp,
+                       "last_ms": timestamp, "sample_count": 1}
+            continue
+
+        gap = timestamp - current["last_ms"]
+        if label == current["phase"] and gap <= max_gap_ms:
+            current["last_ms"] = timestamp
+            current["sample_count"] += 1
+            continue
+
+        # A phase transition closes the previous sample-held interval at the
+        # new sample timestamp. A temporal gap closes it conservatively.
+        flush(timestamp if gap <= max_gap_ms else current["last_ms"] + 1)
+        current = {"phase": label, "start_ms": timestamp,
+                   "last_ms": timestamp, "sample_count": 1}
+
+    if current is not None:
+        flush(current["last_ms"] + 1)
+    return segments
 
 def _iou(left: dict[str, Any], right: dict[str, Any]) -> float:
     intersection = max(0, min(left["end_ms"], right["end_ms"]) -
