@@ -1,0 +1,7 @@
+{
+  "setup": "setup",
+  "descent": "descent",
+  "bottom_transition": "bottom_transition",
+  "ascent": "ascent",
+  "return_to_top": "return_to_top"
+}
