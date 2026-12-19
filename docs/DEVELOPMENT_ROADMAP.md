@@ -1,0 +1,74 @@
+# Development Roadmap
+
+## Milestone 0 — Specification baseline
+- [x] Create repository
+- [x] Define system scope and principles
+- [x] Document initial candidate datasets
+- [x] Define initial schema and safety boundaries
+
+**Exit criteria:** team agrees on the scope, data governance, and first prototype target.
+
+## Milestone 1 — Pose estimation proof of concept
+- [ ] Create reproducible Python environment
+- [ ] Run MediaPipe Pose Landmarker on a local video/webcam
+- [ ] Render landmarks and skeleton
+- [ ] Export timestamped landmark JSONL
+- [ ] Record latency and dropped frames
+
+**Exit criteria:** stable pose output on a documented test set, with missing/low-confidence states handled.
+
+## Milestone 2 — Kinematic utilities
+- [ ] Implement 3-point angle calculation
+- [ ] Add unit tests for known geometric cases
+- [ ] Add landmark confidence checks
+- [ ] Add coordinate-space metadata
+- [ ] Compare image and world-coordinate feature behavior
+
+**Exit criteria:** deterministic, tested angle and feature extraction utilities.
+
+## Milestone 3 — First exercise definition
+- [ ] Select one exercise with suitable data and clear camera view
+- [ ] Define phases and rep state machine
+- [ ] Define required landmarks and features
+- [ ] Create annotated sample sequences
+- [ ] Test partial reps, pauses, reversals, and occlusion
+
+**Exit criteria:** reliable baseline rep tracking within a declared test scope.
+
+## Milestone 4 — Dataset ingestion
+- [ ] Review terms and licenses
+- [ ] Build dataset register
+- [ ] Write conversion scripts
+- [ ] Verify skeleton mapping and units
+- [ ] Split by participant/session
+
+**Exit criteria:** reproducible ingestion with provenance and no license ambiguity.
+
+## Milestone 5 — Movement-quality baseline
+- [ ] Select one or two measurable form indicators
+- [ ] Obtain expert review for criterion definitions
+- [ ] Implement interpretable baseline rules
+- [ ] Evaluate precision, recall, abstention, and subgroup behavior
+
+**Exit criteria:** each output has evidence, limitations, and a validation report.
+
+## Milestone 6 — Model experiments
+- [ ] Establish feature-based baseline
+- [ ] Compare candidate classifiers
+- [ ] Evaluate temporal models only if justified
+- [ ] Calibrate confidence
+- [ ] Perform subject-independent evaluation
+
+**Exit criteria:** documented comparison showing measurable benefit over baseline.
+
+## Milestone 7 — FAIT integration
+- [ ] Define typed API contract
+- [ ] Add model/rule versioning
+- [ ] Add structured logs and health checks
+- [ ] Integrate with existing safety gate
+- [ ] Run end-to-end regression tests
+
+**Exit criteria:** integration cannot bypass safety controls and has a tested failure mode.
+
+## Milestone 8 — Expand exercise coverage
+Add new exercise families only when their definitions, required views, data sources, labels, tests, and acceptance criteria are ready.
