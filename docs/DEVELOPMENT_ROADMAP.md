@@ -116,3 +116,6 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Integrate session temporal audit into Streamlit and suppress measurement displays when review is required
 - [x] Export the session temporal quality report as JSON
 - [ ] Validate the in-app gate on representative videos, including intermittent pose loss and variable-frame-rate sources
+
+- [x] Add per-landmark visibility/presence quality checks with explicit thresholds and missing-confidence reporting
+- [ ] Validate confidence behavior against MediaPipe outputs and representative videos
