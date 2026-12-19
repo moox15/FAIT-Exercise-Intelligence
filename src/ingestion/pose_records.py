@@ -10,6 +10,18 @@ CANONICAL_SCHEMA = "fait_pose_frame_v1"
 REQUIRED_METADATA = ("session_id", "provider", "model_version", "coordinate_space", "units", "landmark_schema")
 
 
+def _non_negative_integer(value: Any, field: str) -> int:
+    if isinstance(value, bool):
+        raise ValueError(f"{field} must be a non-negative integer")
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be a non-negative integer") from exc
+    if str(value).strip() not in {str(number), f"{number}.0"} or number < 0:
+        raise ValueError(f"{field} must be a non-negative integer")
+    return number
+
+
 def _finite_number(value: Any, field: str) -> float:
     try:
         number = float(value)
@@ -78,12 +90,10 @@ def normalize_pose_record(record: Mapping[str, Any], metadata: Mapping[str, str]
         raise ValueError("missing explicit ingestion metadata: " + ", ".join(missing))
     session_id = str(metadata["session_id"]).strip()
     try:
-        frame_index = int(record["frame_index"])
-        timestamp_ms = int(record["timestamp_ms"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError("frame_index and timestamp_ms must be non-negative integers") from exc
-    if frame_index < 0 or timestamp_ms < 0:
-        raise ValueError("frame_index and timestamp_ms must be non-negative")
+        frame_index = _non_negative_integer(record["frame_index"], "frame_index")
+        timestamp_ms = _non_negative_integer(record["timestamp_ms"], "timestamp_ms")
+    except KeyError as exc:
+        raise ValueError("frame_index and timestamp_ms are required") from exc
     pose_detected = record.get("pose_detected", True)
     if not isinstance(pose_detected, bool):
         raise ValueError("pose_detected must be boolean")
