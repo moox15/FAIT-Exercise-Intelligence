@@ -71,6 +71,26 @@ measurements.
 5. Report per-participant and per-condition errors, not only pooled averages.
 6. Obtain qualified domain review before any coaching or safety interpretation.
 
-This release adds measurement utilities only. It does not change the Streamlit
-feedback, rep counter thresholds, exercise catalog approval status, or safety
-logic.
+## Streamlit integration and JSONL schema v0.4
+
+The video workflow now appends `biomechanical_features` to each JSONL frame
+record and shows summaries for repetitions that the experimental state machine
+marks complete. Rep aggregation starts on `descent_started` and finalizes on
+`rep_completed`; these are provisional algorithmic boundaries, not manually
+verified ground truth. Incomplete/aborted attempts are not presented as completed
+rep summaries.
+
+Frame timestamps are derived from frame index and the container-reported
+constant FPS, rather than analysis wall-clock time, so angular velocity reflects
+the video timeline rather than machine processing speed. This assumes constant
+frame rate. Variable-frame-rate video must be normalized or supplied with
+reliable per-frame presentation timestamps before velocity/tempo results are
+interpreted.
+
+A start and completion boundary may coincide with a sampled frame timestamp.
+The accumulator accepts that boundary while still requiring strictly increasing
+timestamps between distinct samples.
+
+This integration adds measurement display and export only. It does not change
+the Streamlit coaching feedback (none is enabled), rep counter thresholds,
+exercise catalog approval status, or safety logic.
