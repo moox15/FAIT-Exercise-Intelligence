@@ -112,3 +112,7 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Add optional caller-defined maximum-gap and expected-landmark coverage checks
 - [x] Add CLI, tests, and interpretation/safety documentation
 - [ ] Execute temporal-audit tests and inspect reports on representative constant- and variable-frame-rate source exports
+
+- [x] Integrate session temporal audit into Streamlit and suppress measurement displays when review is required
+- [x] Export the session temporal quality report as JSON
+- [ ] Validate the in-app gate on representative videos, including intermittent pose loss and variable-frame-rate sources
