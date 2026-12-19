@@ -31,6 +31,15 @@ def test_declared_allowed_side_view_and_full_frame_pass():
     assert report["view_orientation_automatically_verified"] is False
 
 
+def test_front_view_passes_when_explicitly_allowed_for_measurement_review():
+    report = audit_camera_view(
+        [make_frame()], declared_view="front", allowed_views=("side", "front"),
+        required_landmarks=REQUIRED,
+    )
+    assert report["status"] == "camera_view_usable_for_review"
+    assert report["view_orientation_automatically_verified"] is False
+
+
 @pytest.mark.parametrize("view", ["front", "oblique", "unknown"])
 def test_unsupported_or_unknown_view_requires_review(view):
     report = audit_camera_view(
