@@ -1,0 +1,2 @@
+session_id,participant_id,predictions_path,ground_truth_path,split,camera_view,fps,notes
+squat_001,participant_001,outputs/squat_001.jsonl,data/annotations/squat_001.csv,train,front,30,Example row only; replace paths and identifiers
