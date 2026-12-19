@@ -45,7 +45,10 @@ def _load_manifest(path: Path) -> list[dict[str, str]]:
             if not any(row.values()):
                 continue
             for field in REQUIRED_COLUMNS:
-                if field == "approval_reference" and row.get("dataset_owner_approval", "").lower() != "approved":
+                # Approval references are validated as a blocking governance
+                # error below, so incomplete approvals produce a report rather
+                # than aborting manifest loading.
+                if field == "approval_reference":
                     continue
                 if not row.get(field):
                     raise ValueError(f"Manifest line {line}: {field} is required")
