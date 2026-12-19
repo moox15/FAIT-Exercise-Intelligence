@@ -3,6 +3,7 @@ from __future__ import annotations
 import json, tempfile
 from pathlib import Path
 import cv2
+import numpy as np
 import mediapipe as mp
 import streamlit as st
 from PIL import Image, ImageDraw, ImageFont
@@ -66,7 +67,7 @@ def draw_arabic_text(frame, text, position, *, font_size=24, fill=(245, 248, 255
         draw.text((x, y), text, font=font, fill=fill, anchor="ra", direction="rtl")
     except (TypeError, ValueError):
         draw.text((x, y), text, font=font, fill=fill, anchor="ra")
-    return cv2.cvtColor(__import__("numpy").array(image), cv2.COLOR_RGB2BGR)
+    return cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
 
 
 def analyze_video(video_bytes, suffix, progress, declared_camera_view):
@@ -255,6 +256,39 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
         return (output.read_bytes(),
                 "\n".join(json.dumps(r, separators=(",",":")) for r in records),
                 frame_index, detected, rep_summaries, quality_report)
+def quality_issue_ar(issue):
+    labels = {
+        "empty_stream": "لا توجد بيانات حركة في الفيديو.",
+        "fewer_than_two_frames": "عدد الإطارات غير كافٍ للتحليل.",
+        "frame_index_gaps_observed": "لوحظت فجوات في تسلسل إطارات الفيديو.",
+        "non_monotonic_order": "ترتيب الإطارات أو التوقيت غير منتظم.",
+        "pose_not_detected_in_some_frames": "لم يتم رصد الجسم في بعض الإطارات.",
+        "timestamp_gap_exceeds_configured_limit": "توجد فجوة زمنية أكبر من الحد المسموح.",
+        "cadence_deviates_from_configured_fps": "معدل الإطارات يختلف عن المعدل المحدد.",
+        "mean_landmark_coverage_below_configured_minimum": "تغطية نقاط الجسم أقل من الحد المطلوب.",
+        "landmark_visibility_below_configured_minimum": "مستوى ظهور بعض نقاط الجسم أقل من المطلوب.",
+        "required_landmark_visibility_missing": "بيانات ظهور بعض النقاط المطلوبة مفقودة.",
+        "landmark_presence_below_configured_minimum": "مستوى توافر بعض نقاط الجسم أقل من المطلوب.",
+        "required_landmark_presence_missing": "بيانات توافر بعض النقاط المطلوبة مفقودة.",
+        "declared_camera_view_not_supported": "زاوية التصوير المختارة غير مدعومة لهذا التمرين.",
+        "no_camera_frames_available": "لم تتوفر إطارات لفحص زاوية التصوير.",
+        "required_image_landmarks_missing": "بعض نقاط الجسم المطلوبة غير ظاهرة.",
+        "required_landmarks_near_or_outside_frame_boundary": "بعض نقاط الجسم قريبة من حافة الصورة أو خارجها.",
+        "image_landmark_visibility_below_minimum": "وضوح بعض نقاط الجسم أقل من الحد المطلوب.",
+        "in_frame_landmark_coverage_below_minimum": "ظهور نقاط الجسم داخل الإطار أقل من النسبة المطلوبة.",
+    }
+    return labels.get(issue, "ملاحظة جودة تحتاج إلى مراجعة.")
+
+
+def camera_view_ar(view):
+    return {
+        "side": "جانبية",
+        "front": "أمامية",
+        "oblique": "مائلة",
+        "unknown": "غير معروفة",
+    }.get(view, "غير معروفة")
+
+
 st.set_page_config(page_title="FAIT | مساعد التدريب الذكي", page_icon="🏃", layout="wide")
 st.markdown("""
 <style>
@@ -283,7 +317,7 @@ st.markdown("""
 <div class="hero" dir="rtl">
 <div class="eyebrow">FAIT • مساعد التدريب الذكي</div>
 <h1>خلّي حركتك أوضح 💪</h1>
-<p>ارفع فيديو التمرين وشوف MediaPipe وهو بيحدد وضع الجسم و33 نقطة حركة — دي أول خطوة لبناء مدرب ذكي.</p>
+<p>ارفع فيديو التمرين وشوف MediaPipe وهو بيحدد وضع الجسم و٣٣ نقطة حركة — دي أول خطوة لبناء مدرب ذكي.</p>
 </div>""", unsafe_allow_html=True)
 
 left, right = st.columns([1.05,1.45], gap="large")
@@ -294,18 +328,19 @@ with left:
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     exercise_options = catalog["exercises"]
     selected = st.selectbox(
-        "اختار التمرين اللي هتتدرب عليه",
+        "اختر التمرين الذي ستتدرب عليه",
         exercise_options,
         format_func=lambda item: f'{item["display_name_ar"]} · {item["display_name_en"]}'
     )
     if not selected["supported_for_form_assessment"]:
+
         st.info("تعريف التمرين مبدئي وغير معتمد لتقييم صحة الأداء حتى الآن. هنستخدمه لاختيار سياق الجلسة وعرض نقاط الجسم فقط.")
     camera_view_label = st.selectbox(
         "زاوية الكاميرا",
         ["side", "front", "oblique", "unknown"],
         format_func=lambda value: {
-            "side": "جانبي (Side)", "front": "أمامي (Front)",
-            "oblique": "مائل (Oblique)", "unknown": "غير معروف",
+            "side": "جانبي", "front": "أمامي",
+            "oblique": "مائل", "unknown": "غير معروف",
         }[value],
         help="اختار الزاوية الفعلية للتصوير. النظام لا يتعرف على اتجاه الكاميرا تلقائيًا.",
     )
@@ -322,7 +357,7 @@ with right:
 
 if analyze and uploaded is not None:
     if not MODEL_PATH.is_file():
-        st.error("ملف الموديل مش موجود. شغّل الأمر: python scripts/download_pose_model.py")
+        st.error("ملف الموديل مش موجود. نفّذ الأمر: python scripts/download_pose_model.py")
     else:
         progress = st.progress(0, text="جاري تحليل الفيديو...")
         try:
@@ -350,7 +385,7 @@ if result:
     st.markdown("## 📊 نتيجة الجلسة")
     a,b,c = st.columns(3)
     ratio = 100 * result["detected"] / result["frames"] if result["frames"] else 0
-    a.markdown(f'<div class="metric"><small>إجمالي الفريمات</small><strong>{result["frames"]:,}</strong></div>', unsafe_allow_html=True)
+    a.markdown(f'<div class="metric"><small>إجمالي الإطارات</small><strong>{result["frames"]:,}</strong></div>', unsafe_allow_html=True)
     b.markdown(f'<div class="metric"><small>إطارات ظهر فيها الجسم</small><strong>{result["detected"]:,}</strong></div>', unsafe_allow_html=True)
     c.markdown(f'<div class="metric"><small>نسبة اكتشاف وضع الجسم</small><strong>{ratio:.1f}%</strong></div>', unsafe_allow_html=True)
     quality_report = result.get("quality_report", {})
@@ -364,17 +399,17 @@ if result:
     st.info(quality_labels.get(quality_status, "حالة جودة البيانات غير معروفة"))
     quality_issues = quality_report.get("issues", [])
     if quality_issues:
-        st.write("الأسباب المرصودة:", "، ".join(quality_issues))
+        st.write("ملاحظات جودة البيانات:", " ".join(quality_issue_ar(issue) for issue in quality_issues))
     camera_quality = quality_report.get("camera_view_quality", {})
     if camera_quality:
         st.markdown("#### 📷 فحص زاوية التصوير وظهور الجسم داخل الإطار")
         st.write(
-            "الزاوية المعلنة:", camera_quality.get("declared_view"),
+            "زاوية التصوير المختارة:", camera_view_ar(camera_quality.get("declared_view")),
             "· تغطية النقاط داخل الإطار:",
             f"{camera_quality.get('in_frame_landmark_coverage', 0) * 100:.1f}%",
         )
         if camera_quality.get("issues"):
-            st.warning("ملاحظات الكاميرا: " + "، ".join(camera_quality["issues"]))
+            st.warning("ملاحظات التصوير: " + " ".join(quality_issue_ar(issue) for issue in camera_quality["issues"]))
         st.caption("اتجاه الكاميرا يحدده المستخدم ولا يكتشفه النظام تلقائيًا. وفحص الإطار لا يثبت معايرة الكاميرا أو صلاحية القياسات من الناحية الحركية.")
     confidence_quality = quality_report.get("confidence_quality", {})
     visibility_quality = confidence_quality.get("visibility", {})
@@ -499,7 +534,7 @@ if result:
     elif quality_usable:
         st.info("لم تتوفر نقاط الجسم ثلاثية الأبعاد بجودة كافية لحساب الزوايا. لن نخمن القيم.")
     else:
-        st.info("لم نعرض زوايا المفاصل لأن فحص جودة البيانات طلب مراجعة هذه الجلسة.")
+        st.info("لم نعرض زوايا المفاصل لأن فحص جودة البيانات يتطلب مراجعة هذه الجلسة.")
 
     st.caption("الزوايا قياسات هندسية أولية وليست تقييمًا لصحة الأداء أو توصية تدريبية أو طبية.")
     st.caption("نسبة الاكتشاف تقيس ظهور نقاط الجسم في الإطارات فقط، وليست درجة لجودة أداء التمرين أو تقييمًا طبيًا.")
