@@ -14,6 +14,10 @@ def audit_rep_annotation(record: Mapping[str, Any]) -> dict[str, Any]:
         blockers.append("unsupported_exercise")
     if not record.get("session_id") or not record.get("rep_index"):
         blockers.append("session_or_rep_identity_missing")
+    if not record.get("participant_id"):
+        blockers.append("pseudonymous_participant_id_missing")
+    if record.get("split") not in {"train", "validation", "test"}:
+        blockers.append("invalid_participant_split")
     if not record.get("protocol_version"):
         blockers.append("protocol_version_missing")
     try:
