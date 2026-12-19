@@ -5,6 +5,7 @@ import threading
 import time
 from pathlib import Path
 
+import av
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -183,7 +184,10 @@ class LiveSquatProcessor(VideoProcessorBase):
             image, f"PHASE: {phase}",
             (16, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2, cv2.LINE_AA,
         )
-        return type(frame)(image, pts=frame.pts, time_base=frame.time_base)
+        output_frame = av.VideoFrame.from_ndarray(image, format="bgr24")
+        output_frame.pts = frame.pts
+        output_frame.time_base = frame.time_base
+        return output_frame
 
     def on_ended(self):
         self.close()
