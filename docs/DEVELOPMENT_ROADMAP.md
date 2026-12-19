@@ -31,12 +31,13 @@
 
 ## Milestone 3 — First exercise definition
 - [ ] Select one exercise with suitable data and clear camera view
-- [ ] Define phases and rep state machine
+- [x] Implement experimental temporal phase and complete-cycle rep state machine (configurable draft thresholds)
 - [ ] Define required landmarks and features
 - [ ] Create annotated sample sequences
-- [ ] Test partial reps, pauses, reversals, and occlusion
+- [x] Add synthetic unit tests for complete/partial reps, short cycles, invalid observations, timestamp errors, and long gaps
+- [ ] Validate phases and rep counts on annotated real videos including pauses, reversals, and occlusion
 
-**Exit criteria:** reliable baseline rep tracking within a declared test scope.
+**Exit criteria:** reliable baseline rep tracking within a declared test scope. The current state machine is experimental; real-video validation remains pending.
 
 ## Milestone 4 — Dataset ingestion
 - [ ] Review terms and licenses
