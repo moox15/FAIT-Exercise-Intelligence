@@ -124,13 +124,15 @@ class SquatRepFeatureAccumulator:
             raise ValueError("timestamp_ms must be non-negative")
         self.__init__(minimum_valid_samples=self.minimum_valid_samples)
         self.start_timestamp_ms = timestamp
-        self.last_timestamp_ms = timestamp
+        self.last_timestamp_ms = None
 
     def update(self, timestamp_ms: int, phase: str, features: Mapping[str, Any]) -> None:
         if self.start_timestamp_ms is None:
             raise RuntimeError("start() must be called before update()")
         timestamp = int(timestamp_ms)
-        if timestamp <= self.last_timestamp_ms:
+        if timestamp < self.start_timestamp_ms:
+            raise ValueError("sample timestamp cannot precede rep start")
+        if self.last_timestamp_ms is not None and timestamp <= self.last_timestamp_ms:
             raise ValueError("timestamps must be strictly increasing within a rep")
         if self.current_phase is None:
             self.current_phase = str(phase)
@@ -163,8 +165,8 @@ class SquatRepFeatureAccumulator:
         if self.start_timestamp_ms is None:
             raise RuntimeError("No active repetition")
         timestamp = int(timestamp_ms)
-        if timestamp <= self.last_timestamp_ms:
-            raise ValueError("finish timestamp must be after the last sample")
+        if self.last_timestamp_ms is None or timestamp < self.last_timestamp_ms:
+            raise ValueError("finish timestamp cannot precede the last sample")
         if self.current_phase is not None:
             self.phase_durations[self.current_phase] = (
                 self.phase_durations.get(self.current_phase, 0)
