@@ -150,6 +150,9 @@ def analyze_video(video_bytes, suffix, progress, declared_camera_view):
                         }
                         if rep_state["event"] == "descent_started":
                             rep_accumulator.start(timestamp_ms)
+                        if rep_state["event"] == "returned_to_bottom":
+                            # A fresh upward attempt starts after each return to the bottom.
+                            rep_accumulator.start(timestamp_ms)
                         if rep_accumulator.start_timestamp_ms is not None:
                             rep_accumulator.update(timestamp_ms, rep_state["phase"], biomechanical)
                         if rep_state["event"] == "rep_completed":
