@@ -140,3 +140,7 @@ complete. The gate can return only `cannot_assess` or
 `eligible_for_human_review`; automated feedback and aggregate form scores
 remain disabled. See [the validation framework](docs/SQUAT_MOVEMENT_QUALITY_VALIDATION.md)
 and [the draft protocol](exercises/validation/squat_movement_quality_v0.1.json).
+
+## Squat reference data collection
+
+Before collecting reference videos, follow the [squat data collection and review protocol](docs/SQUAT_REFERENCE_DATA_COLLECTION.md). Use the neutral [per-repetition review template](data/annotations/squat_review_template.csv) for independent human review. The template records assessability and observable evidence only; it does not assign form-correctness labels. Keep identifiable videos, consent records, and identity keys outside this public repository.
