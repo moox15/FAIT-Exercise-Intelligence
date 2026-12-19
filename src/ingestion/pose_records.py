@@ -66,6 +66,8 @@ def _normalize_landmarks(raw: Any, coordinate_space: str) -> list[dict[str, Any]
                 raise ValueError(f"landmark {name}: id must be unique and non-negative")
             seen_ids.add(landmark_id)
             point["id"] = landmark_id
+        if item.get("source_index") is not None:
+            point["source_index"] = _non_negative_integer(item["source_index"], f"landmark {name}.source_index")
         for axis in ("x", "y", "z"):
             if axis not in item:
                 raise ValueError(f"landmark {name}: missing {axis} coordinate")
