@@ -88,6 +88,11 @@ class LiveSquatProcessor(VideoProcessorBase):
         self._detected_frames = 0
         self._processed_frames = 0
         self._closed = False
+        self._session_started_ms = None
+        self._angle_samples = []
+        self._event_log = []
+        self._finalized_attempts = []
+        self._session_finalized = False
         options = mp.tasks.vision.PoseLandmarkerOptions(
             base_options=mp.tasks.BaseOptions(model_asset_path=model_path),
             running_mode=mp.tasks.vision.RunningMode.VIDEO,
@@ -110,6 +115,20 @@ class LiveSquatProcessor(VideoProcessorBase):
                 "last_event": self._last_event,
                 "phase_ar": PHASE_LABELS_AR.get(self._rep_state.get("phase"), "غير معروف"),
                 "assessment_status": "experimental_rep_tracking_not_form_assessment",
+                "session_started_ms": self._session_started_ms,
+                "session_duration_seconds": (
+                    max(0.0, (self._last_timestamp_ms - self._session_started_ms) / 1000.0)
+                    if self._session_started_ms is not None and self._last_timestamp_ms >= 0 else 0.0
+                ),
+                "angle_sample_count": len(self._angle_samples),
+                "angle_mean_degrees": (
+                    sum(self._angle_samples) / len(self._angle_samples) if self._angle_samples else None
+                ),
+                "angle_min_degrees": min(self._angle_samples) if self._angle_samples else None,
+                "angle_max_degrees": max(self._angle_samples) if self._angle_samples else None,
+                "event_log": list(self._event_log),
+                "finalized_attempts": list(self._finalized_attempts),
+                "session_finalized": self._session_finalized,
                 "last_event_ar": (
                     "اكتملت دورة حركة — تم تحديث العدّاد التجريبي"
                     if self._rep_state.get("event") == "rep_completed"
@@ -125,6 +144,8 @@ class LiveSquatProcessor(VideoProcessorBase):
             self._last_timestamp_ms + 1,
         )
         self._last_timestamp_ms = timestamp_ms
+        if self._session_started_ms is None:
+            self._session_started_ms = timestamp_ms
 
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
@@ -191,8 +212,23 @@ class LiveSquatProcessor(VideoProcessorBase):
                 self._rep_state = rep_state
                 self._status = status
                 self._last_event = rep_state.get("event", "none")
+                if tracking_valid and knee_angle is not None:
+                    self._angle_samples.append(float(knee_angle))
+                    if len(self._angle_samples) > 20000:
+                        self._angle_samples = self._angle_samples[-20000:]
                 if self._last_event != "none":
                     self._event_sequence += 1
+                    self._event_log.append({
+                        "event": self._last_event,
+                        "elapsed_seconds": round(
+                            (timestamp_ms - self._session_started_ms) / 1000.0, 3
+                        ),
+                        "rep_count": int(rep_state.get("rep_count", 0)),
+                        "phase": rep_state.get("phase"),
+                        "knee_angle_degrees": (
+                            round(float(knee_angle), 1) if knee_angle is not None else None
+                        ),
+                    })
                 self._processed_frames += 1
         else:
             rep_state = self._counter.update(None, timestamp_ms, valid=False)
@@ -219,6 +255,19 @@ class LiveSquatProcessor(VideoProcessorBase):
         output_frame.pts = frame.pts
         output_frame.time_base = frame.time_base
         return output_frame
+
+    def finalize_session(self):
+        """Freeze a final session snapshot for the post-workout report."""
+        with self._lock:
+            if not self._session_finalized:
+                try:
+                    self._finalized_attempts = self._counter.finalize(
+                        self._last_timestamp_ms if self._last_timestamp_ms >= 0 else None
+                    )
+                except Exception:
+                    self._finalized_attempts = []
+                self._session_finalized = True
+        return self.snapshot()
 
     def on_ended(self):
         self.close()
