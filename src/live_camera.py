@@ -91,6 +91,11 @@ class LiveSquatProcessor(VideoProcessorBase):
                 "processed_frames": self._processed_frames,
                 "phase_ar": PHASE_LABELS_AR.get(self._rep_state.get("phase"), "غير معروف"),
                 "assessment_status": "experimental_rep_tracking_not_form_assessment",
+                "last_event_ar": (
+                    "اكتملت دورة حركة — تم تحديث العدّاد التجريبي"
+                    if self._rep_state.get("event") == "rep_completed"
+                    else ""
+                ),
             }
 
     def recv(self, frame):
@@ -140,10 +145,12 @@ class LiveSquatProcessor(VideoProcessorBase):
             rep_state = self._counter.update(
                 bilateral_mean, timestamp_ms, valid=bilateral_valid
             )
-            status = (
-                "تم رصد الجسم وتتبع الحركة"
-                if bilateral_valid else quality_message
-            )
+            if not quality_ok:
+                status = quality_message
+            elif not bilateral_valid:
+                status = "الجسم ظاهر، لكن قياس الركبتين غير مكتمل — ثبّت وضعك وحسّن الإضاءة"
+            else:
+                status = "التتبّع المباشر يعمل — الحركة مرصودة"
             color = (70, 220, 150) if bilateral_valid else (80, 170, 240)
             points = {}
             for index, landmark in enumerate(pose):
