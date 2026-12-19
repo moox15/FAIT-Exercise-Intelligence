@@ -1,2 +1,2 @@
-session_id,participant_id,predictions_path,ground_truth_path,split,camera_view,fps,notes
-squat_001,participant_001,../../outputs/squat_001.jsonl,squat_001.csv,train,front,30,Example row only; replace paths and identifiers
+session_id,participant_id,predictions_path,ground_truth_path,split,video_path,camera_view,fps,occlusion_level,lighting,clothing,consent_status,source,license_status,annotation_status,notes
+squat_001,participant_001,../../outputs/squat_001.jsonl,squat_001.csv,train,../../private_videos/squat_001.mp4,front,30,low,indoor_even,plain_sportswear,documented,consented_collection,cleared,adjudicated,Example row only; replace with real metadata and keep private video outside the public repository
