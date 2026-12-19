@@ -123,3 +123,7 @@ estimator is accurate, that an angle is anatomically calibrated, that a movement
 safe, or that any coaching cue is correct. Those claims require separate,
 indicator-specific validation and qualified review. The FAIT safety gate remains
 independent and authoritative.
+
+## Camera view metadata for the current prototype
+
+For the initial squat capture pilot, record the camera view as side-view target metadata. The application asks the operator to declare side, front, oblique, or unknown; only side is currently accepted by the prototype's operational gate. This is a declared protocol condition, not automatic view recognition and not evidence that the side view is scientifically validated for every squat indicator. Reviewers must independently record the observed view and note any camera movement, rotation, tilt, or framing changes. Do not infer camera orientation from the selected UI value.
