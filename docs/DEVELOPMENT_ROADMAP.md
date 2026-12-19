@@ -35,6 +35,7 @@
 - [ ] Define required landmarks and features
 - [ ] Create annotated sample sequences
 - [x] Add synthetic unit tests for complete/partial reps, short cycles, invalid observations, timestamp errors, and long gaps
+- [x] Add offline evaluator for event-level precision/recall/F1, count error, timing error, and valid-frame ratio
 - [ ] Validate phases and rep counts on annotated real videos including pauses, reversals, and occlusion
 
 **Exit criteria:** reliable baseline rep tracking within a declared test scope. The current state machine is experimental; real-video validation remains pending.
