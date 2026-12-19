@@ -167,3 +167,13 @@ python scripts/ingest_pose_jsonl.py --input outputs/session.jsonl --output outpu
 ```
 
 All metadata arguments must describe the actual source. The ingestion layer preserves coordinate values, rejects malformed or non-monotonic frames, invalid confidence values, duplicate landmark names/IDs, and missing coordinate metadata. It does not convert units, infer topology, interpolate missing points, or certify biomechanical equivalence. See [the ingestion guide](docs/POSE_DATASET_INGESTION.md).
+## Provider-specific pose adapters
+
+FAIT now includes an explicit MediaPipe Pose 33 index-to-name adapter and a generic adapter for documented indexed skeletons:
+
+```python
+from src.ingestion.providers import mediapipe_pose_33_to_fait
+adapted = mediapipe_pose_33_to_fait(world_landmarks, coordinate_space="mediapipe_world")
+```
+
+The adapter reports mapped, missing, and unused source landmarks and retains each source index. Missing points are not inferred. A target landmark name does not establish anatomical equivalence across providers; other provider mappings require a documented topology and validation against actual exports. See [provider adapter documentation](docs/POSE_PROVIDER_ADAPTERS.md).
