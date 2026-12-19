@@ -52,6 +52,12 @@
 **Exit criteria:** reproducible ingestion with provenance and no license ambiguity.
 
 ## Milestone 5 — Movement-quality baseline
+- [x] Define evidence-first indicator eligibility gate; automated feedback remains disabled
+- [x] Document squat reference data collection and independent review protocol
+- [x] Add a neutral per-repetition review template (no correctness labels)
+- [ ] Pilot the recording and annotation workflow with consented participants
+- [ ] Measure reviewer agreement and adjudicate disagreements
+- [ ] Establish participant-independent splits and evaluate coverage
 - [ ] Select one or two measurable form indicators
 - [ ] Obtain expert review for criterion definitions
 - [ ] Implement interpretable baseline rules
