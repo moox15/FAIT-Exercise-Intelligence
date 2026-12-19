@@ -84,11 +84,20 @@ class RepAggregationTests(unittest.TestCase):
         self.assertFalse(result["range_of_motion"]["left_knee"]["valid"])
         self.assertIsNone(result["range_of_motion"]["left_knee"]["range_degrees"])
 
-    def test_timestamp_order_is_enforced(self):
+    def test_same_frame_start_and_completion_boundaries_are_supported(self):
         acc = SquatRepFeatureAccumulator()
         acc.start(100)
+        acc.update(100, "descent", self.features(150, 148))
+        result = acc.finish(100)
+        self.assertEqual(result["duration_ms"], 0)
+        self.assertEqual(result["frame_count"], 1)
+
+    def test_duplicate_sample_timestamp_is_rejected(self):
+        acc = SquatRepFeatureAccumulator()
+        acc.start(100)
+        acc.update(100, "descent", self.features(150, 148))
         with self.assertRaises(ValueError):
-            acc.update(100, "descent", self.features(150, 148))
+            acc.update(100, "descent", self.features(149, 147))
 
 
 if __name__ == "__main__":
