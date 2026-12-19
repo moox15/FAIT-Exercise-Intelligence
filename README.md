@@ -200,3 +200,10 @@ hides repetition counts, repetition summaries, and joint-angle displays for
 that session while retaining the annotated video and raw landmark export. The
 JSON quality report can be downloaded separately. This is a conservative
 engineering gate, not a scientific validation result.
+
+
+The in-app temporal quality gate also checks per-landmark visibility for all
+eight squat kinematic landmarks. The current prototype requires a visibility
+value of at least 0.5 for each required point; missing confidence values cause
+review rather than being assumed reliable. Presence confidence can be audited
+when explicitly configured.
