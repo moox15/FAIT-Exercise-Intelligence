@@ -382,12 +382,17 @@ else:
                 "return_to_top": ("العودة للوقوف", "اكمل الوقوف بالكامل قبل بدء العدة التالية."),
             }
             cue_title, cue_body = cues.get(phase, ("في انتظار الحركة", "قف في مجال رؤية الكاميرا."))
-            st.metric("العدات المكتملة", snapshot["rep_count"])
+            metric_count, metric_angle = st.columns(2)
+            metric_count.metric("العدات المكتملة", snapshot["rep_count"])
+            angle = snapshot.get("smoothed_knee_angle_degrees")
+            metric_angle.metric("زاوية الركبة المرصودة", f"{angle:.1f}°" if angle is not None else "غير متاحة")
+            side_label = {"left": "اليسرى", "right": "اليمنى"}.get(snapshot.get("active_side"), "غير محدد")
+            st.caption(f"الجانب المستخدم في التتبع: {side_label} · زاوية ثلاثية الأبعاد تجريبية")
             st.markdown(f"**المرحلة الحالية: {snapshot['phase_ar']}**")
             st.markdown(f'<div class="live-status"><strong>{cue_title}</strong><br>{cue_body}</div>', unsafe_allow_html=True)
             status = snapshot.get("status", "")
-            if "التتبّع المباشر يعمل" in status:
-                st.success("جسمك ظاهر والنظام بيتابع الحركة.")
+            if "التتبّع وقياس زاوية الركبة يعملان" in status:
+                st.success("تم رصد سلسلة مفاصل صالحة وقياس زاوية الركبة.")
             else:
                 st.warning(status)
                 fixes = {
@@ -401,8 +406,24 @@ else:
                     "لم يتم رصد الجسم": "قف أمام الكاميرا واظهر جسمك كاملًا.",
                 }
                 st.info(fixes.get(status, "ثبّت الكاميرا واظهر جسمك كاملًا داخل الصورة."))
+            event_sequence = snapshot.get("event_sequence", 0)
+            if snapshot.get("last_event") == "rep_completed":
+                st.success("اكتملت عدة تجريبية.")
+                st.caption("العدّ يؤكد اكتمال دورة زاوية فقط، ولا يعني أن الأداء صحيح.")
+            if event_sequence and st.session_state.get("fait_last_audio_event") != event_sequence:
+                st.session_state["fait_last_audio_event"] = event_sequence
+                if snapshot.get("last_event") == "rep_completed":
+                    import io, wave, math, struct
+                    sample_rate = 16000
+                    count = int(sample_rate * 0.18)
+                    samples = [int(32767 * 0.18 * math.sin(2 * math.pi * 880 * i / sample_rate)) for i in range(count)]
+                    audio_buffer = io.BytesIO()
+                    with wave.open(audio_buffer, "wb") as wav:
+                        wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(sample_rate)
+                        wav.writeframes(struct.pack("<" + "h" * len(samples), *samples))
+                    st.audio(audio_buffer.getvalue(), format="audio/wav", autoplay=True)
             st.caption(f"جودة التتبع: {snapshot['detected_frames']} إطار واضح من {snapshot['processed_frames']} إطار تم تحليله.")
-            st.caption("الإرشادات هنا لمراحل الحركة وتجهيز الكاميرا فقط؛ ليست حكمًا على صحة وضع جسمك.")
+            st.caption("الإرشادات الحالية لمراحل الحركة وجودة الرصد فقط. لا يصدر النظام حكمًا بصحة الأداء أو خطئه قبل اعتماد مؤشرات التقييم.")
         render_live_metrics()
 st.markdown("---")
 
