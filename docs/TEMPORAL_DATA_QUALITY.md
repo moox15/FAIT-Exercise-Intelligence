@@ -1,0 +1,56 @@
+# Temporal Data Quality Audit v0.1
+
+## Purpose
+
+The temporal audit is a read-only quality screen for canonical
+`fait_pose_frame_v1` JSONL. It describes timestamp cadence, frame-index gaps,
+pose availability, and optional expected-landmark coverage. It does not change
+records or decide whether a movement-quality indicator is scientifically valid.
+
+## Run
+
+Basic audit, without assuming a constant frame rate:
+
+```bash
+python scripts/audit_pose_stream.py --input outputs/session.canonical.jsonl --output outputs/session.temporal_audit.json
+```
+
+Only add explicit constraints when they are justified by source metadata or a
+declared application requirement:
+
+```bash
+python scripts/audit_pose_stream.py --input outputs/session.canonical.jsonl --expected-fps 30 --fps-tolerance-ratio 0.15 --max-gap-ms 100 --expected-landmarks left_hip,right_hip,left_knee,right_knee,left_ankle,right_ankle --minimum-landmark-coverage 0.9 --output outputs/session.temporal_audit.json
+```
+
+- `--expected-fps` enables a comparison against the supplied source cadence.
+- `--fps-tolerance-ratio` is a caller-selected relative tolerance, default 0.20.
+- `--max-gap-ms` is an explicit interval limit; no universal value is assumed.
+- Expected landmark names and a minimum coverage ratio are optional and must be
+  selected for the actual downstream feature requirements.
+
+## Interpretation
+
+- `insufficient_data`: fewer than two usable frame records.
+- `review_required`: an observable frame-index discontinuity, pose-missing
+  frame, ordering issue, or explicitly configured cadence/coverage check failed.
+- `stream_usable_for_measurements`: no configured or directly observable
+  quality issue was found. This is not exercise-specific validation, anatomical
+  validation, or permission to provide coaching feedback.
+
+The report includes median and 95th-percentile timestamp intervals and a
+coefficient of variation. Without an expected FPS, cadence variation is
+descriptive only. Variable-frame-rate sources should retain their presentation
+timestamps; do not replace them with a synthetic constant-FPS timeline.
+
+A frame-index gap is evidence of missing indices in the supplied stream, not
+proof that the source video dropped frames. A timestamp gap alone also cannot
+prove dropped frames. The audit never interpolates, resamples, smooths, or
+reorders observations.
+
+## Safety and limitations
+
+This audit does not override FAIT's independent safety gate, movement-quality
+eligibility gate, or evidence requirements. A usable stream does not establish
+that landmarks are anatomically equivalent, visible enough for a particular
+joint, or accurate enough for a particular exercise. Keep original source
+records and provenance; use this report as a diagnostic artifact only.
