@@ -13,7 +13,7 @@ Brand names and established technical names such as FAIT, MediaPipe, Python, and
 
 ## Arabic text in exported video
 
-OpenCV's default text renderer does not shape Arabic script. The app therefore uses Pillow with an available Arabic-capable font. It checks the project font directory, Windows Arial, and common Linux DejaVu/Noto font locations. A font may be bundled at `assets/fonts/NotoSansArabic-Regular.ttf` to make rendering consistent across deployment environments.
+OpenCV's default text renderer does not shape Arabic script. The app therefore uses Pillow together with `arabic-reshaper` and `python-bidi` to shape Arabic glyphs and apply bidirectional text ordering before drawing, with an available Arabic-capable font. It checks the project font directory, Windows Arial, and common Linux DejaVu/Noto font locations. A font may be bundled at `assets/fonts/NotoSansArabic-Regular.ttf` to make rendering consistent across deployment environments.
 
 ## Release check
 
