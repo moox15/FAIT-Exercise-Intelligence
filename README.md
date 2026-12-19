@@ -2,10 +2,28 @@
 
 An extensible movement-intelligence research and engineering project for exercise recognition, pose analysis, joint kinematics, repetition tracking, movement-quality assessment, and safe coaching feedback.
 
-> **Status:** Documentation and research foundation. No exercise-quality model is claimed to be trained or clinically validated.
+> **Status:** Research prototype. Pose visualization is implemented; exercise-quality assessment is not yet trained or clinically validated.
 
-## Vision
-Build a reusable engine that can support gym, bodyweight, cardio, yoga, Pilates, sports, and rehabilitation-oriented movement analysis. The system should grow by adding reviewed exercise definitions and validated data—not by hard-coding one universal angle threshold.
+## Run the web UI
+
+The Arabic Streamlit interface lets you upload a workout video, visualize MediaPipe's 33 pose landmarks, and export the annotated video plus timestamped JSONL landmark data.
+
+~~~bash
+conda create -n fait-pose python=3.11 -y
+conda activate fait-pose
+pip install -r requirements.txt
+python scripts/download_pose_model.py
+streamlit run app.py
+~~~
+
+Open the local URL printed by Streamlit (usually http://localhost:8501).
+
+## Run the original OpenCV demo
+
+~~~bash
+python src/pose_demo.py --source 0
+python src/pose_demo.py --source "data/sample.mp4" --output "outputs/sample_landmarks.jsonl"
+~~~
 
 ## Core principles
 - Pose estimation is not the same as exercise understanding.
@@ -26,25 +44,9 @@ Build a reusable engine that can support gym, bodyweight, cardio, yoga, Pilates,
 8. Session summaries and evaluation
 
 ## Repository map
-- `FAIT_EXERCISE_INTELLIGENCE_SPECIFICATION.md` — master technical specification
-- `docs/SYSTEM_ARCHITECTURE.md` — components and data flow
-- `docs/JOINT_ANGLES_REFERENCE.md` — angle definitions and measurement caveats
-- `docs/DATASET_RESEARCH.md` — candidate datasets and due diligence
-- `docs/DATA_SCHEMA.md` — proposed recording and annotation schema
-- `docs/SAFETY_AND_VALIDATION.md` — safety boundaries and evaluation
-- `docs/DEVELOPMENT_ROADMAP.md` — staged implementation plan
-
-## Initial technology candidates
-- Python, NumPy, OpenCV
-- MediaPipe Pose Landmarker
-- scikit-learn; PyTorch only if sequence-model experiments justify it
-- FastAPI for a future service boundary
-- pytest for automated tests
-
-Technology choices are provisional until a working baseline is benchmarked on the target hardware and camera conditions.
-
-## Getting started
-This repository currently establishes the specification and research plan. Implementation dependencies and runnable demos will be added in later milestones.
+- app.py — Arabic Streamlit web UI for video pose visualization and exports
+- FAIT_EXERCISE_INTELLIGENCE_SPECIFICATION.md — master technical specification
+- docs/ — architecture, joint-angle references, datasets, schema, safety, and roadmap
 
 ## Research references
 - [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker)
