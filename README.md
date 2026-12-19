@@ -211,3 +211,8 @@ when explicitly configured.
 Provider adapters also reject malformed non-finite coordinates and invalid
 supplied confidence values instead of silently discarding them. The session
 report exposes visibility coverage and low/missing confidence observations.
+
+
+## Camera view and framing audit
+
+The Streamlit prototype asks the operator to declare the recording view. The current squat prototype only accepts a declared side view for its initial capture protocol. This is not automatic camera-orientation recognition and does not establish that the camera is calibrated or that the view is biomechanically valid. A separate image-space framing audit checks whether the eight required shoulder, hip, knee, and ankle landmarks are visible, have sufficient visibility, and remain away from frame boundaries. Any unsupported view or framing issue sends the session to review. See [Camera View & Framing Audit](docs/CAMERA_VIEW_AND_FRAMING.md).
