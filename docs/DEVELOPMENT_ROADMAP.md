@@ -105,3 +105,10 @@ Add new exercise families only when their definitions, required views, data sour
 - [x] Preserve source indices through canonical record normalization
 - [ ] Select and document a second provider's exact topology before adding its mapping
 - [ ] Verify provider mappings and units against real source exports and execute tests
+
+### Temporal data-quality audit (v0.1)
+- [x] Report frame-index discontinuities and pose-missing frames without fabricating observations
+- [x] Summarize timestamp intervals; keep expected-FPS checks explicitly optional
+- [x] Add optional caller-defined maximum-gap and expected-landmark coverage checks
+- [x] Add CLI, tests, and interpretation/safety documentation
+- [ ] Execute temporal-audit tests and inspect reports on representative constant- and variable-frame-rate source exports
