@@ -148,6 +148,7 @@ class SquatRepCounter:
                     "start_timestamp_ms": timestamp,
                     "minimum_knee_angle_degrees": smoothed,
                     "maximum_ascent_angle_degrees": smoothed,
+                    "bottom_return_count": 0,
                     "status": "in_progress",
                 }
                 event = "descent_started"
@@ -170,8 +171,8 @@ class SquatRepCounter:
         elif self.phase == "ascent":
             if smoothed <= self.bottom_angle:
                 self.phase = "bottom_transition"
-                self._close_attempt(timestamp, "incomplete", "عاد المتدرب إلى أسفل الحركة قبل بلوغ حد العودة للوقوف")
-                self.rep_started_at_ms = None
+                if self.active_attempt is not None:
+                    self.active_attempt["bottom_return_count"] += 1
                 event = "returned_to_bottom"
             elif smoothed >= self.top_angle:
                 duration = (
