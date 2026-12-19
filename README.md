@@ -271,3 +271,13 @@ from binary training, and any participant appearing in multiple splits blocks th
 entire export. This command does not train a model or prove label correctness.
 Keep source videos, consent records, identity keys, and private annotations in
 restricted storage outside this public repository.
+
+
+## Public squat dataset sources and reviewer roles
+
+See the [public squat dataset source register](docs/PUBLIC_SQUAT_DATASET_SOURCE_REGISTER.md)
+for the UI-PRMD PDDL-licensed pose dataset, its limitations, the restricted
+Fitness-AQA access route, and the exclusion rationale for weak/synthetic labels.
+The [reviewer qualification register template](data/annotations/reviewer_qualification_register_template.csv)
+defines two independent reviewers and one adjudicator. Keep actual names,
+credentials, and contact details in restricted project records, never in this repo.
