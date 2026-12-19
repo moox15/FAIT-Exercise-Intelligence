@@ -264,6 +264,25 @@ if result:
     quality_issues = quality_report.get("issues", [])
     if quality_issues:
         st.write("الأسباب المرصودة:", "، ".join(quality_issues))
+    confidence_quality = quality_report.get("confidence_quality", {})
+    visibility_quality = confidence_quality.get("visibility", {})
+    presence_quality = confidence_quality.get("presence", {})
+    visibility_coverage = visibility_quality.get("mean_coverage_ratio")
+    if visibility_coverage is not None:
+        st.write(
+            "تغطية Visibility للنقاط المطلوبة:",
+            f"{visibility_coverage * 100:.1f}%"
+            f" · ثقة منخفضة: {visibility_quality.get('low_confidence_count', 0)}"
+            f" · قيمة مفقودة: {visibility_quality.get('missing_count', 0)}",
+        )
+    presence_coverage = presence_quality.get("mean_coverage_ratio")
+    if presence_coverage is not None:
+        st.write(
+            "تغطية Presence (عند توفرها):",
+            f"{presence_coverage * 100:.1f}%"
+            f" · ثقة منخفضة: {presence_quality.get('low_confidence_count', 0)}"
+            f" · قيمة مفقودة مطلوبة: {presence_quality.get('missing_count', 0)}",
+        )
     st.caption("هذا فحص جودة بيانات فقط، وليس اعتماداً علمياً أو تقييماً لصحة الأداء.")
 
     quality_usable = quality_status == "stream_usable_for_measurements"
